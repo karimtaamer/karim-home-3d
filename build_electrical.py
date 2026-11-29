@@ -203,7 +203,7 @@ bank("sw-master-dresser-spots", "Master bedroom", "dressing corner by the bathro
      wall="N", x=2.296, y=5.8, h=TOP, status="added", gang_circuits=["master-dresser-spots", "dressing-wardrobe-led"],
      note="centred on the short return wall at the arrow")
 # Bedsides: each of the two keys controls one pendant from either bedside.
-for side, y in (("S", 6.231), ("N", 8.79)):
+for side, y in (("S", 6.2498), ("N", 8.7701)):  # Main 29 Nov 2026: on the 0.50 bedside tables (were 6.231 / 8.79)
     bank(f"sw-bed-{side}", "Master bedroom", f"bedside ({'door' if side == 'S' else 'window'} side), over the nightstand",
          ["Bedside pendant, door side (two-way with the other bedside)", "Bedside pendant, window side (two-way with the other bedside)"],
          two_way=f"sw-bed-{'N' if side == 'S' else 'S'}", wall="W", x=2.6, y=y, h=0.85, status="adapted",
@@ -295,7 +295,7 @@ sock("Master bathroom", "Socket inside the medicine cabinet, bottom right (tooth
      status="added", note="on the cabinet's back panel, behind the mirrored leaves")
 # Heated towel rail (Karim's review 17 Nov 2026; switch moved 23 Nov 2026): the rail on the partition is electric: a
 # flex-outlet plate behind it, switched from the lower box beside the vanity (sw-mbath-2), not from outside the bathroom.
-pt("power", "Master bathroom", "Electric instant water heater — inside the vanity (existing connection)", at=(0.566, 6.525), h=0.66, facing="E",
+pt("power", "Master bathroom", "Electric instant water heater — inside the vanity (existing connection)", at=(0.5956, 6.525), h=0.66, facing="E",  # Main 29 Nov 2026: west wall 2.96 cm in (was x 0.566)
    appliance="electric instant water heater", status="existing",
    note="the selected water-heating approach for Main; the 3D model depicts a 7.5 kW unit, while the final unit and its electrical supply must be specified together")
 pt("fan", "Master bathroom", "Exhaust fan — master bathroom (own switch key)", at=(1.78, 7.95), h=CEIL, status="added", circuit="mbath-fan")
@@ -381,7 +381,7 @@ pt("intercom_out", "Entrance", "Smart video doorbell — outside the front door 
 # Dining, coffee corner
 sock("Dining", "Double socket 45 cm — north wall (west)", wall="N", x=15.4, y=9.0, h=0.45)
 sock("Dining", "Double socket 45 cm — north wall (by the table)", wall="N", x=18.6, y=9.0, h=0.45)
-pt("power", "Dining", "AC power point — dining split (dedicated circuit)", at=(14.975, 9.4), h=2.3, facing="E", appliance="split AC", status="added")
+pt("power", "Dining", "AC power point — dining split (dedicated circuit)", at=(14.975, 9.2767), h=2.3, facing="E", appliance="split AC", status="added")
 sock("Dining", "Double socket 115 cm — water dispenser", wall="N", x=20.0, y=9.0, h=1.15, status="adapted",
      note="the plan's office sockets 110: Main's marble top is at 1.00, so 1.15; behind the dispenser (west end)")
 sock("Dining", "Double socket 115 cm — espresso machine", wall="N", x=20.45, y=9.0, h=1.15, status="adapted",
@@ -464,7 +464,7 @@ feed("Reception", "LED driver in the TV box — 2 tall niches + low TV niche", (
 feed("Dining", "LED driver in the buffet — tall niche", (15.15, 7.18), 0.40, "E")
 feed("Dining", "Buffet pebble-mirror glow — box behind the mirror", (14.99, 8.79), 1.60, "E")
 feed("Dining", "Coffee corner — LED under the 2 shelves (driver in the drawer bay)", (20.47, 9.36), 0.90, "S")
-feed("Dining", "Curtain-pocket LED, north window — driver above the plasterboard ceiling", (16.95, 9.40), 2.70, "S")
+feed("Dining", "Curtain-pocket LED, north window — driver above the plasterboard ceiling", (16.95, 9.2767), 2.70, "S")  # Main 29 Nov 2026: dining north wall straight at y 9.3812 (was 9.40)
 feed("Entrance", "Entrance console — cove, shoe shelf, header downlight, mirror (driver in the console)", (10.60, 3.75), 0.30, "N")
 feed("Entrance", "Entrance pebble-mirror glow + pill sconce — box behind the mirror", (8.60, 5.50), 1.40, "S")
 # Karim's review (23 Nov 2026): one wall box at 210, centred on the west wall that carries the paintings
@@ -503,7 +503,7 @@ for room, lab, xy in [
     ("Master bedroom", "bedroom window box, east end", (5.03, 8.94)),
     ("Reception", "east-wall box, reception window (south end)", (21.137, 2.82)),
     ("Dining", "east-wall box, dining slider (north end)", (21.137, 8.33)),
-    ("Dining", "dining window box, east end", (17.83, 9.413)),
+    ("Dining", "dining window box, east end", (17.83, 9.2897)),  # 29 Nov 2026: was 9.413, pocket 12.33 cm south
     ("Reception", "divider curtain box, column end", (17.60, 5.651)),
 ]:
     pt("power", room, f"Curtain motor power — {lab}", at=xy, h=CEIL + 0.08, appliance="curtain motor (future)", status="added",

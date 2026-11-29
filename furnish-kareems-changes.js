@@ -53,7 +53,7 @@ export function furnish(scene, M, mat, version = "main") {
     // East wall (Karim 11 Nov 2026): one continuous slot from the reception window (3.135-5.195, +0.363) to the dining
     // slider (6.24-7.979, +0.40); the ceiling block between them is gone. The divider slot opens into it (open).
     { rect: [21.062, 2.772, 21.212, 8.379], along: "y", wall: "+", depth: POCKET, open: [{ at: "x0", from: 5.591, to: 5.711 }] },
-    { rect: [16.025, 9.2147, 17.884, 9.3647], along: "x", wall: "+", depth: POCKET }, // dining window 16.375-17.534 (+0.35); 29 Nov 2026: on the straightened north wall (y 9.3812)
+    { rect: [16.025, 9.124, 17.884, 9.274], along: "x", wall: "+", depth: POCKET }, // dining window 16.375-17.534 (+0.35); 29 Nov 2026: on the straightened north wall (y 9.2905, hall 7.22)
     // Reception / dining divider (Karim 11 Nov 2026): column face (x 17.542) into the east wall slot (21.062), flush with
     // the column's north face (y 5.711). 0.12 wide x 0.12 deep: one track (the window slots hold two). LED on the reception side.
     { rect: [17.542, 5.591, 21.062, 5.711], along: "x", wall: "+", depth: 0.12, open: [{ at: "x1", from: 5.591, to: 5.711 }] },
@@ -2046,7 +2046,7 @@ export function furnish(scene, M, mat, version = "main") {
   } else {
     // One plaster curtain box along the whole east wall. The ACs are concealed (ducted) units in metal
     // boxes on the terrace over each slider (see Terrace), each feeding a linear grille in the box face.
-    item(21.222, (1.94 + 9.3812) / 2, "W", p => p.box(-3.7206, 3.7206, 2.1, M.ceiling, 0, 0.3, mat.limewash));  // to the dining north wall (straight at y 9.3812 since 29 Nov 2026)
+    item(21.222, (1.94 + 9.2905) / 2, "W", p => p.box(-3.67525, 3.67525, 2.1, M.ceiling, 0, 0.3, mat.limewash));  // to the dining north wall (straight at y 9.2905 since 29 Nov 2026: hall 7.22)
     for (const [y0, y1] of [[3.165, 5.165], [6.34, 8.08]]) item(21.222, (y0 + y1) / 2, "W", p => {
       p.box(-(y1 - y0) / 2 + 0.1, (y1 - y0) / 2 - 0.1, 2.3, 2.36, 0.3, 0.302, mat.grille);
       for (let k = 1; k < 3; k++) p.box(-(y1 - y0) / 2 + 0.1, (y1 - y0) / 2 - 0.1, 2.3 + k * 0.02 - 0.002, 2.3 + k * 0.02, 0.302, 0.304, mat.applianceWhite);
@@ -2068,7 +2068,7 @@ export function furnish(scene, M, mat, version = "main") {
   }
   item(DTX - 1.45, DTY, "E", p => chair(p)); item(DTX + 1.45, DTY, "W", p => chair(p));
   rug(DTX - 1.8, DTY - 1.3, DTX + 1.8, DTY + 1.3);
-  for (const y of [9.3767]) {  // Main 29 Nov 2026: dining north wall straight at the column face (y 9.3812, was 9.5045)
+  for (const y of [9.286]) {  // Main 29 Nov 2026: dining north wall straight at hall 7.22 (y 9.2905, was 9.5045); column restored on it
     for (const x of [16.25, 17.659]) item(x, y, "S", p => { const m = mesh(curtainGeometry(0.45, CH), mat.curtain, p.g); m.position.set(0, CY, CZ); });
     item(16.955, y, "S", p => { const m = mesh(curtainGeometry(1.26, CH - 0.01), mat.sheer, p.g); m.position.set(0, CY, SZ); });
   }
@@ -2083,7 +2083,7 @@ export function furnish(scene, M, mat, version = "main") {
     const BK = true;  // lock reader kc-buffet-niche-matches-tv still matches `BK ? [...]`
     const H = M.ceiling, F = 0.4868, F40 = 0.3868, P = 0.182, W0 = -0.0132, TOP = 0.83;
     const B = F, dz = B - 0.462;
-    const S = -1.213, N = 1.3537;  // plan y 6.787, 9.3537 (Main 29 Nov 2026: wall 2.62 -> 2.595, sideboard shorter; was N 1.477)
+    const S = -1.213, N = 1.263;  // plan y 6.787, 9.263 (Main 29 Nov 2026: hall 7.22, buffet wall -> 2.504, sideboard shorter; was N 1.477)
     const Cut = S + 0.70;         // -0.513 → plan y 7.487
     const Bs = S + 0.10;          // -1.113 → plan y 6.887 (south end of the 60 cm flat)
     const niche = BK ? [-0.993, -0.653, 0.42, 2.2, 0.13] : [-0.993, -0.653, 0.42, 2.2, 0.13], deep = 0.25;
@@ -2126,7 +2126,7 @@ export function furnish(scene, M, mat, version = "main") {
       fronts(p, Cut, N - 0.02, 0.12, 0.8, B, 0.45);
       p.box(Cut + 0.02, N - 0.05, 0, 0.12, W0, B - 0.06, mat.darkTop);
     });
-    p.pebble(0.4341, 1.6, 0.92, 0.8, P + 0.012, mat.mirror, true);  // centred on the wall between the niche-mass cut (y 7.487) and the north wall (y 9.3812)
+    p.pebble(0.38875, 1.6, 0.92, 0.8, P + 0.012, mat.mirror, true);  // centred on the wall between the niche-mass cut (y 7.487) and the north wall (y 9.2905)
     p.cyl(0.15, 0.3 + dz, 0.07, 0.83, 1.02, mat.planter, 16, 0.05); p.cyl(1.3, 0.28 + dz, 0.06, 0.83, 1.0, mat.stoneTable, 16, 0.045);
     p.cyl(1.05, 0.3 + dz, 0.045, 0.83, 0.88, mat.blackSteel, 16);
   }), "buffet wall");
@@ -2135,10 +2135,10 @@ export function furnish(scene, M, mat, version = "main") {
   // Main (10 Nov 2026): mirror + AC centred on the wall from the niche-mass cut (y 7.487) to the north
   // wall (y 9.5045), centre y 8.49575 (moved 20.13 cm south from the old panel centre 8.697).
   // 1.05 W x 0.30 H x 0.23 D, top 2.42, underside 0.12 over the mirror top (2.00) and 0.18 under the ceiling.
-  if (version === "kareems-changes") ac(14.972, 8.4341, "E", 2.42, 1.05, 0.3, 0.23, true);  // 29 Nov 2026: centred cut (7.487) to the straightened north wall (9.3812)
+  if (version === "kareems-changes") ac(14.972, 8.38875, "E", 2.42, 1.05, 0.3, 0.23, true);  // 29 Nov 2026: centred cut (7.487) to the straightened north wall (9.2905, hall 7.22)
   else if (version === "karims-version") ac(14.972, 8.697, "E", 2.42, 1.05, 0.3, 0.23, true);
   else if (NCAC) ac(14.852, 8.79, "E", 2.42, 1.05, 0.3, 0.23, true);
-  item(20.474, 9.3767, "S", p => {  // Main 29 Nov 2026: on the straightened north wall (y 9.3812). coffee corner (DWG 0.60 deep; 0.66 here for the flip desk), column to wall: walnut base, marble top, lit shelves
+  item(20.474, 9.286, "S", p => {  // Main 29 Nov 2026: on the straightened north wall (y 9.2905), east of the restored column. coffee corner (DWG 0.60 deep; 0.66 here for the flip desk), column to wall: walnut base, marble top, lit shelves
     // Two bays: left = a pair of doors (درفة) over Karim's flip desk, stowed on its casters on the floor (water
     // dispenser sits on the top above it); right = drawer stack top to bottom. Opens with a tap / E in Walk.
     // رخامة top 1.00 AFF (was 0.92), 3 cm thick; the desk bay is 1.055 W x 0.625 D x 0.95 H clear for the closed

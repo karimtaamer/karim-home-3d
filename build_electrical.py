@@ -147,7 +147,7 @@ for lid, room, (x0, y0, x1, y1), lab, circ in [
     ("led-reception-curtain", "Reception", (21.082, 2.772, 21.082, 5.558), "LED in the curtain pocket over the reception window", "reception-curtain"),
     ("led-slider-curtain", "Dining", (21.082, 5.84, 21.082, 8.379), "LED in the curtain pocket over the dining slider", "reception-curtain"),
     ("led-living-curtain", "Living room", (3.075, 1.54, 3.075, 3.45), "LED in the curtain pocket over the living-room window", "living-cove"),
-    ("led-dining-curtain", "Dining", (16.025, 9.358, 17.884, 9.358), "LED in the curtain pocket over the dining window", "dining-curtain"),
+    ("led-dining-curtain", "Dining", (16.025, 9.144, 17.884, 9.144), "LED in the curtain pocket over the dining window", "dining-curtain"),
     ("led-divider-curtain", "Reception", (17.542, 5.651, 21.062, 5.651), "LED in the reception / dining divider curtain box (reception side)", "reception-curtain"),
 ]:
     LINES.append({"id": lid, "type": "led", "room": room, "x0": x0, "y0": y0, "x1": x1, "y1": y1, "h": POCKET_TOP,
@@ -381,7 +381,7 @@ pt("intercom_out", "Entrance", "Smart video doorbell — outside the front door 
 # Dining, coffee corner
 sock("Dining", "Double socket 45 cm — north wall (west)", wall="N", x=15.4, y=9.0, h=0.45)
 sock("Dining", "Double socket 45 cm — north wall (by the table)", wall="N", x=18.6, y=9.0, h=0.45)
-pt("power", "Dining", "AC power point — dining split (dedicated circuit)", at=(14.975, 9.2767), h=2.3, facing="E", appliance="split AC", status="added")
+pt("power", "Dining", "AC power point — dining split (dedicated circuit)", at=(14.975, 9.186), h=2.3, facing="E", appliance="split AC", status="added")
 sock("Dining", "Double socket 115 cm — water dispenser", wall="N", x=20.0, y=9.0, h=1.15, status="adapted",
      note="the plan's office sockets 110: Main's marble top is at 1.00, so 1.15; behind the dispenser (west end)")
 sock("Dining", "Double socket 115 cm — espresso machine", wall="N", x=20.45, y=9.0, h=1.15, status="adapted",
@@ -463,8 +463,8 @@ feed("Reception", "Picture light over the sofa art (right) — wall box", (20.00
 feed("Reception", "LED driver in the TV box — 2 tall niches + low TV niche", (17.30, 3.30), 1.40, "E", "reached through the TV opening")
 feed("Dining", "LED driver in the buffet — tall niche", (15.15, 7.18), 0.40, "E")
 feed("Dining", "Buffet pebble-mirror glow — box behind the mirror", (14.99, 8.79), 1.60, "E")
-feed("Dining", "Coffee corner — LED under the 2 shelves (driver in the drawer bay)", (20.47, 9.36), 0.90, "S")
-feed("Dining", "Curtain-pocket LED, north window — driver above the plasterboard ceiling", (16.95, 9.2767), 2.70, "S")  # Main 29 Nov 2026: dining north wall straight at y 9.3812 (was 9.40)
+feed("Dining", "Coffee corner — LED under the 2 shelves (driver in the drawer bay)", (20.47, 9.1505), 0.90, "S")  # Main 29 Nov 2026: north wall at y 9.2905
+feed("Dining", "Curtain-pocket LED, north window — driver above the plasterboard ceiling", (16.95, 9.186), 2.70, "S")  # Main 29 Nov 2026: dining north wall straight at y 9.2905 (hall 7.22; was 9.40)
 feed("Entrance", "Entrance console — cove, shoe shelf, header downlight, mirror (driver in the console)", (10.60, 3.75), 0.30, "N")
 feed("Entrance", "Entrance pebble-mirror glow + pill sconce — box behind the mirror", (8.60, 5.50), 1.40, "S")
 # Karim's review (23 Nov 2026): one wall box at 210, centred on the west wall that carries the paintings
@@ -503,7 +503,7 @@ for room, lab, xy in [
     ("Master bedroom", "bedroom window box, east end", (5.03, 8.94)),
     ("Reception", "east-wall box, reception window (south end)", (21.137, 2.82)),
     ("Dining", "east-wall box, dining slider (north end)", (21.137, 8.33)),
-    ("Dining", "dining window box, east end", (17.83, 9.2897)),  # 29 Nov 2026: was 9.413, pocket 12.33 cm south
+    ("Dining", "dining window box, east end", (17.83, 9.199)),  # 29 Nov 2026: was 9.413, pocket 21.4 cm south
     ("Reception", "divider curtain box, column end", (17.60, 5.651)),
 ]:
     pt("power", room, f"Curtain motor power — {lab}", at=xy, h=CEIL + 0.08, appliance="curtain motor (future)", status="added",

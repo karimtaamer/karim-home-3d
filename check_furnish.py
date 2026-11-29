@@ -49,10 +49,10 @@ ITEMS = [
     ('entrance console', None, ('outline', 10.584, 3.81, 153.0, 42.0), 'xy', {'oakVeneer', 'whiteLacquer*'}, 0.05),  # L: column piece + console
     ('coffee counter', {'main', 'shifted-bedroom', 'naghams-changes', 'karims-version', 'new-asbuilt', 'light-power-plan', 'final-electrical'}, ('outline', 20.474, 9.2, 150.0, 60.1), 'xy', {'marbleTop'}, 0.05),
     ('guest WC counter', {'main', 'shifted-bedroom', 'naghams-changes', 'karims-version', 'new-asbuilt', 'light-power-plan', 'final-electrical'}, ('outline', 14.367, 8.035, 60.4, 230.4), 'xy', {'stoneTable*', 'oakBattens'}, 0.05),  # wall to wall
-    # Main 29 Nov 2026 (Karim, engineer's sizes): dining north wall straight at y 9.3812 (coffee corner 12.33 cm south),
+    # Main 29 Nov 2026 (Karim, engineer's sizes): dining north wall straight at y 9.2905, hall 7.22 (coffee corner 21.4 cm south),
     # guest WC 2.45 wide with a 0.56 x 0.75 vanity (battens still wall to wall, so only the slab is compared).
     # '=v' means that version only (not the SAME_AS copies of Main, whose drawings keep the older sizes).
-    ('coffee counter', {'=kareems-changes'}, ('outline', 20.474, 9.0767, 150.0, 60.1), 'xy', {'marbleTop'}, 0.05),
+    ('coffee counter', {'=kareems-changes'}, ('outline', 20.474, 8.986, 150.0, 60.1), 'xy', {'marbleTop'}, 0.05),
     ('guest WC counter', {'=kareems-changes'}, ('outline', 14.335, 7.75, 56.0, 75.0), 'xy', {'stoneTable*'}, 0.05),
     ('living sofa north module', None, ('outline', 3.465, 3.732, 103.0, 97.4), 'xy', {'greige'}, 0.0),
     ('living sofa return', None, ('outline', 4.389, 1.093, 82.6, 102.6), 'x', {'greige'}, 0.0),

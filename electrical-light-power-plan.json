@@ -1,6 +1,6 @@
 {
  "version": "light-power-plan",
- "source": "Site engineer's drawings only (Level Up Construction Innovations, Nov 2026): Power Plan S07 R01, Lighting Plan S08 R01, switches S09 (no revision number)",
+ "source": "Site engineer's drawings only (Level Up Construction Innovations, Nov 2026): Power Plan S07 R01, Lighting Plan S08 R01, Switches Plan S09 R01 (sheets re-issued 1 Dec 2026)",
  "built_by": "build_electrical_light_power_plan.py (edit light_power_plan_points.py, then rerun)",
  "heights": "metres; his boxed heights and H.L= notes (cm), as written",
  "lighting": "fixtures",
@@ -201,7 +201,7 @@
    "y": 1.32,
    "h": 0.5,
    "facing": "W",
-   "label": "Wall LED outlet — living room, TV wall, 50 cm",
+   "label": "Wall LED outlet — living room, TV wall, 50 cm, switch C5",
    "status": "engineer",
    "src": "LPS",
    "pdf": [
@@ -209,43 +209,7 @@
     1034.7
    ],
    "dim": "0.32 + 0.45 = 0.77 from the south wall; H.L=+50cm",
-   "note": "no switch code on S09 (the TV-console LED)"
-  },
-  {
-   "id": "walllight-1",
-   "type": "walllight",
-   "room": "Living room",
-   "x": 4.039,
-   "y": 4.4365,
-   "h": 2.35,
-   "facing": "S",
-   "label": "Wall-light outlet — living room, door wall, 235 cm, switch C3",
-   "status": "engineer",
-   "src": "LPS",
-   "pdf": [
-    370.7,
-    800.7
-   ],
-   "dim": "0.50 + 0.60 = 1.10 from the west wall; H.L=+235cm",
-   "circuit": "C3"
-  },
-  {
-   "id": "walllight-2",
-   "type": "walllight",
-   "room": "Living room",
-   "x": 4.0379,
-   "y": 0.553,
-   "h": 2.35,
-   "facing": "N",
-   "label": "Wall-light outlet — living room, window wall, 235 cm, switch C3",
-   "status": "engineer",
-   "src": "LPS",
-   "pdf": [
-    370.8,
-    1087.3
-   ],
-   "dim": "0.20 + 0.95 + 0.95 = 2.10 from the east wall; H.L=+235cm",
-   "circuit": "C3"
+   "circuit": "C5"
   },
   {
    "id": "walllight-3",
@@ -381,7 +345,7 @@
    "y": 4.437,
    "h": 1.1,
    "facing": "S",
-   "label": "3-gang light switch — living room, by the door, 110 cm (C4,C5,C6)",
+   "label": "2-gang light switch — living room, by the door, 110 cm (C4,C5)",
    "status": "engineer",
    "src": "PS",
    "pdf": [
@@ -391,15 +355,13 @@
    "dim": "0.20 from the door jamb (to the plate's height box)",
    "gangs": [
     "C4 — living wall lights, TV wall (2)",
-    "C5 — living curtain-box LED",
-    "C6 — living curtain motor (CURTAIN)"
+    "C5 — living curtain-box LED and TV-wall LED (2)"
    ],
+   "note": "1 Dec 2026 sheets: C4,C5,C6 -> C4,C5",
    "codes": [
     "C4",
-    "C5",
-    "C6"
-   ],
-   "note": "S09 lists 3 codes on this 110 plate; the first power sheet drew it 1-gang"
+    "C5"
+   ]
   },
   {
    "id": "switch-2",
@@ -409,7 +371,7 @@
    "y": 4.437,
    "h": 1.2,
    "facing": "S",
-   "label": "3-gang light switch — living room, by the door, 120 cm (C1,C2,C3)",
+   "label": "2-gang light switch — living room, by the door, 120 cm (C1,C2)",
    "status": "engineer",
    "src": "PS",
    "pdf": [
@@ -419,15 +381,13 @@
    "dim": "0.20 from the door jamb (to the plate's height box)",
    "gangs": [
     "C1 — living spots, the two outer rows (4)",
-    "C2 — living spots, the two middle rows (4)",
-    "C3 — living wall lights, door and window walls (2)"
+    "C2 — living spots, the two middle rows (4)"
    ],
+   "note": "1 Dec 2026 sheets: C1,C2,C3 -> C1,C2",
    "codes": [
     "C1",
-    "C2",
-    "C3"
-   ],
-   "note": "S09 lists 3 codes on this 120 plate; the first power sheet drew it 2-gang"
+    "C2"
+   ]
   },
   {
    "id": "shutter-1",
@@ -748,7 +708,7 @@
    "y": 5.5986,
    "h": 2.6,
    "facing": null,
-   "label": "Ceiling spot — master bedroom, switch A3",
+   "label": "Ceiling spot — master bedroom, switch Q1",
    "status": "engineer",
    "src": "LS",
    "pdf": [
@@ -757,7 +717,7 @@
    ],
    "dim": "1.21 / 0.90 / 0.90 from the west wall; 0.40 from the bathroom wall",
    "note": "dressing strip; drawn as a linked pair of spots",
-   "circuit": "A3"
+   "circuit": "Q1"
   },
   {
    "id": "spot-19",
@@ -767,7 +727,7 @@
    "y": 5.5986,
    "h": 2.6,
    "facing": null,
-   "label": "Ceiling spot — master bedroom, switch A3",
+   "label": "Ceiling spot — master bedroom, switch Q1",
    "status": "engineer",
    "src": "LS",
    "pdf": [
@@ -776,7 +736,7 @@
    ],
    "dim": "1.21 / 0.90 / 0.90 from the west wall; 0.40 from the bathroom wall",
    "note": "dressing strip; drawn as a linked pair of spots",
-   "circuit": "A3"
+   "circuit": "Q1"
   },
   {
    "id": "spot-20",
@@ -876,7 +836,7 @@
    "type": "pendant",
    "room": "Master bedroom",
    "x": 2.6015,
-   "y": 8.7201,
+   "y": 8.7701,
    "h": 2.6,
    "facing": null,
    "label": "Pendant outlet — master bedroom, north bedside, switch A8",
@@ -886,7 +846,8 @@
     265.4,
     460.8
    ],
-   "dim": "0.30 from the headboard wall and 0.30 from the window wall",
+   "dim": "0.30 from the headboard wall; 0.25 from the window wall",
+   "note": "1 Dec 2026 sheets: 0.30 -> 0.25 from the window wall",
    "circuit": "A8"
   },
   {
@@ -894,7 +855,7 @@
    "type": "pendant",
    "room": "Master bedroom",
    "x": 2.6015,
-   "y": 6.283,
+   "y": 6.263,
    "h": 2.6,
    "facing": null,
    "label": "Pendant outlet — master bedroom, south bedside, switch A7",
@@ -905,7 +866,7 @@
     650.5
    ],
    "dim": "0.30 from the headboard wall; along it as drawn",
-   "note": "his 0.30 to the south is measured from the bedside table line, not a wall: drawn position kept for that axis",
+   "note": "his 0.30 to the south is measured from the bedside table line, not a wall: drawn position kept for that axis; 1 Dec 2026 sheets: his 0.30 -> 0.28 (2 cm)",
    "circuit": "A7"
   },
   {
@@ -945,7 +906,7 @@
     684.9
    ],
    "dim": "0.15 from the south wall; H.L=BELOW CEILING",
-   "note": "H.L=BELOW CEILING: put at 250",
+   "note": "H.L=BELOW CEILING: put at 250; 1 Dec 2026 sheets: S09 R01 draws this LED (A6) at the north end of the wardrobe instead; the light and power sheets and his 0.15 dimension keep it here",
    "circuit": "A6"
   },
   {
@@ -956,7 +917,7 @@
    "y": 5.8498,
    "h": 2.5,
    "facing": "E",
-   "label": "Wall LED outlet — dressing wardrobe, below the ceiling, switch A6",
+   "label": "Wall LED outlet — dressing wardrobe, below the ceiling, switch Q2",
    "status": "engineer",
    "src": "LPS",
    "pdf": [
@@ -965,7 +926,7 @@
    ],
    "dim": "0.15 from the bathroom wall; H.L=BELOW CEILING",
    "note": "H.L=BELOW CEILING: put at 250",
-   "circuit": "A6"
+   "circuit": "Q2"
   },
   {
    "id": "ledfeed-4",
@@ -975,7 +936,7 @@
    "y": 4.5532,
    "h": 0.7,
    "facing": "N",
-   "label": "Wall LED outlet — dresser wall, 70 cm, switch A5",
+   "label": "Wall LED outlet — dresser wall, 70 cm, switch A4",
    "status": "engineer",
    "src": "LPS",
    "pdf": [
@@ -983,7 +944,7 @@
     769.6
    ],
    "dim": "0.40 / 1.20 / 0.15 chain from the niche's east wall; H.L=+70cm",
-   "circuit": "A5"
+   "circuit": "A4"
   },
   {
    "id": "ledfeed-5",
@@ -993,7 +954,7 @@
    "y": 4.5531,
    "h": 1.5,
    "facing": "N",
-   "label": "Wall LED outlet — dresser wall, 150 cm, switch A4",
+   "label": "Wall LED outlet — dresser wall, 150 cm, switch A5",
    "status": "engineer",
    "src": "LPS",
    "pdf": [
@@ -1001,7 +962,7 @@
     769.6
    ],
    "dim": "0.40 / 1.20 / 0.15 chain from the niche's east wall; H.L=+150cm",
-   "circuit": "A4"
+   "circuit": "A5"
   },
   {
    "id": "ledfeed-6",
@@ -1027,7 +988,7 @@
    "type": "socket",
    "room": "Master bedroom",
    "x": 2.3045,
-   "y": 8.865,
+   "y": 8.908,
    "h": 0.65,
    "facing": "E",
    "label": "Single socket — master bedroom, north bedside, 65 cm",
@@ -1038,14 +999,15 @@
     646.7
    ],
    "dim": "registered",
-   "gang": 1
+   "gang": 1,
+   "note": "1 Dec 2026 sheets: moved with the bedside unit as drawn"
   },
   {
    "id": "usb-1",
    "type": "usb",
    "room": "Master bedroom",
    "x": 2.3045,
-   "y": 8.72,
+   "y": 8.763,
    "h": 0.65,
    "facing": "E",
    "label": "USB charger outlet — master bedroom, north bedside, 65 cm",
@@ -1056,17 +1018,17 @@
     662.4
    ],
    "dim": "registered",
-   "note": "written as \"USB\" beside the socket's 65 box"
+   "note": "written as \"USB\" beside the socket's 65 box; 1 Dec 2026 sheets: moved with the bedside unit as drawn"
   },
   {
    "id": "switch-3",
    "type": "switch",
    "room": "Master bedroom",
    "x": 2.3045,
-   "y": 8.84,
+   "y": 8.883,
    "h": 0.75,
    "facing": "E",
-   "label": "Two-way 3-gang light switch — master bedroom, north bedside, 75 cm (A7,A8,A9)",
+   "label": "Two-way 2-gang light switch — master bedroom, north bedside, 75 cm (A7,A8)",
    "status": "engineer",
    "src": "PS",
    "pdf": [
@@ -1076,14 +1038,12 @@
    "dim": "registered",
    "gangs": [
     "A7 — south bedside pendant",
-    "A8 — north bedside pendant",
-    "A9 — master curtain-box LED"
+    "A8 — north bedside pendant"
    ],
-   "note": "drawn as a plain 2-gang switch (no two-way mark); S09 lists 3 codes on each bedside plate; the first power sheet drew them 2-gang",
+   "note": "drawn as a plain 2-gang switch (no two-way mark); 1 Dec 2026 sheets: north bedside unit drawn 4 cm north; plate now A7,A8",
    "codes": [
     "A7",
-    "A8",
-    "A9"
+    "A8"
    ],
    "two_way": "switch-4"
   },
@@ -1092,7 +1052,7 @@
    "type": "socket",
    "room": "Master bedroom",
    "x": 2.3045,
-   "y": 6.515,
+   "y": 6.395,
    "h": 0.65,
    "facing": "E",
    "label": "Single socket — master bedroom, south bedside, 65 cm",
@@ -1103,14 +1063,15 @@
     900.5
    ],
    "dim": "registered",
-   "gang": 1
+   "gang": 1,
+   "note": "1 Dec 2026 sheets: moved with the bedside unit as drawn"
   },
   {
    "id": "usb-2",
    "type": "usb",
    "room": "Master bedroom",
    "x": 2.3045,
-   "y": 6.37,
+   "y": 6.25,
    "h": 0.65,
    "facing": "E",
    "label": "USB charger outlet — master bedroom, south bedside, 65 cm",
@@ -1121,17 +1082,17 @@
     916.1
    ],
    "dim": "registered",
-   "note": "written as \"USB\" beside the socket's 65 box"
+   "note": "written as \"USB\" beside the socket's 65 box; 1 Dec 2026 sheets: moved with the bedside unit as drawn"
   },
   {
    "id": "switch-4",
    "type": "switch",
    "room": "Master bedroom",
    "x": 2.3045,
-   "y": 6.49,
+   "y": 6.37,
    "h": 0.75,
    "facing": "E",
-   "label": "Two-way 3-gang light switch — master bedroom, south bedside, 75 cm (A7,A8,A9)",
+   "label": "Two-way 2-gang light switch — master bedroom, south bedside, 75 cm (A7,A8)",
    "status": "engineer",
    "src": "PS",
    "pdf": [
@@ -1141,14 +1102,12 @@
    "dim": "registered",
    "gangs": [
     "A7 — south bedside pendant",
-    "A8 — north bedside pendant",
-    "A9 — master curtain-box LED"
+    "A8 — north bedside pendant"
    ],
-   "note": "drawn as a plain 2-gang switch (no two-way mark); S09 lists 3 codes on each bedside plate; the first power sheet drew them 2-gang",
+   "note": "drawn as a plain 2-gang switch (no two-way mark); 1 Dec 2026 sheets: south bedside unit drawn 12 cm south (his 0.38 -> 0.20); plate now A7,A8",
    "codes": [
     "A7",
-    "A8",
-    "A9"
+    "A8"
    ],
    "two_way": "switch-3"
   },
@@ -1160,7 +1119,7 @@
    "y": 5.8937,
    "h": 1.2,
    "facing": "N",
-   "label": "3-gang light switch — master bedroom door, 120 cm (A1,A2,A3)",
+   "label": "3-gang light switch — master bedroom door, 120 cm (A1,A2,A9)",
    "status": "engineer",
    "src": "PS",
    "pdf": [
@@ -1171,12 +1130,13 @@
    "gangs": [
     "A1 — master bedroom spots, north and south rows (6)",
     "A2 — master bedroom spots, middle row (3)",
-    "A3 — dresser / dressing spots (6)"
+    "A9 — master curtain-box LED"
    ],
+   "note": "1 Dec 2026 sheets: codes A1,A2,A3 -> A1,A2,A9",
    "codes": [
     "A1",
     "A2",
-    "A3"
+    "A9"
    ]
   },
   {
@@ -1187,7 +1147,7 @@
    "y": 5.8937,
    "h": 1.1,
    "facing": "N",
-   "label": "3-gang light switch — master bedroom door, 110 cm (A4,A5,A6)",
+   "label": "3-gang light switch — master bedroom door, 110 cm (A3,A4,A5)",
    "status": "engineer",
    "src": "PS",
    "pdf": [
@@ -1196,14 +1156,15 @@
    ],
    "dim": "registered; the three plates are drawn as one stack beside the door, put on the wall below them",
    "gangs": [
-    "A4 — dresser-wall LED outlets, 150 cm and under the ceiling (2)",
-    "A5 — dresser-wall LED outlet, 70 cm",
-    "A6 — wardrobe LED outlets (bedroom wardrobe and dressing wardrobe)"
+    "A3 — dresser spots (4)",
+    "A4 — dresser-wall LED outlets, 70 cm and under the ceiling (2)",
+    "A5 — dresser-wall LED outlet, 150 cm"
    ],
+   "note": "1 Dec 2026 sheets: codes A4,A5,A6 -> A3,A4,A5; S09 R01 draws this 110 plate turned onto the niche side wall; the power sheet keeps it in the stack by the door",
    "codes": [
+    "A3",
     "A4",
-    "A5",
-    "A6"
+    "A5"
    ]
   },
   {
@@ -1287,7 +1248,7 @@
    "y": 7.8201,
    "h": 2.6,
    "facing": null,
-   "label": "Ceiling exhaust fan — master bathroom, switch B3",
+   "label": "Ceiling exhaust fan — master bathroom, switch B2",
    "status": "engineer",
    "src": "LS",
    "pdf": [
@@ -1295,7 +1256,7 @@
     535.0
    ],
    "dim": "0.40 from the east wall, 0.70 + 0.50 = 1.20 from the north wall",
-   "circuit": "B3"
+   "circuit": "B2"
   },
   {
    "id": "spot-26",
@@ -1305,7 +1266,7 @@
    "y": 7.6697,
    "h": 2.6,
    "facing": null,
-   "label": "Ceiling spot — master bathroom, switch B2",
+   "label": "Ceiling spot — master bathroom, switch B3",
    "status": "engineer",
    "src": "LS",
    "pdf": [
@@ -1313,7 +1274,7 @@
     535.1
    ],
    "dim": "0.41 from the west wall, 0.30 from the bench wall",
-   "circuit": "B2"
+   "circuit": "B3"
   },
   {
    "id": "spot-27",
@@ -1481,8 +1442,8 @@
    "dim": "0.20 from the door jamb (to the plate's height box)",
    "gangs": [
     "B1 — master bathroom LED outlets (shower niche, vanity wall)",
-    "B2 — master bathroom spot, shower side",
-    "B3 — master bathroom spots and exhaust fan"
+    "B2 — master bathroom exhaust fan",
+    "B3 — master bathroom spots"
    ],
    "codes": [
     "B1",
@@ -1923,24 +1884,29 @@
   {
    "id": "switch-8",
    "type": "switch",
-   "room": "Kitchen",
-   "x": 10.2072,
-   "y": 6.8334,
+   "room": "Entrance",
+   "x": 10.38,
+   "y": 6.7766,
    "h": 1.2,
-   "facing": "W",
-   "label": "3-gang light switch — kitchen, by the door, 120 cm (D1,D2,D3)",
+   "facing": "S",
+   "label": "3-gang light switch — corridor, beside the laundry door, 120 cm (kitchen lights) (D1,D2,D3)",
    "status": "engineer",
    "src": "PS",
    "pdf": [
     1192.3,
     865.3
    ],
-   "dim": "0.20 from the door jamb (to the height boxes)",
+   "dim": "registered (his 0.25 runs to a ceiling line)",
    "gangs": [
     "D1 — kitchen spots, north and south rows (12)",
     "D2 — kitchen spots, middle row (4)",
     "D3 — kitchen exhaust fan"
    ],
+   "pdf_dec": [
+    10.38,
+    6.6
+   ],
+   "note": "1 Dec 2026 sheets: moved out of the kitchen to the corridor wall beside the laundry switch",
    "codes": [
     "D1",
     "D2",
@@ -1950,24 +1916,29 @@
   {
    "id": "switch-9",
    "type": "switch",
-   "room": "Kitchen",
-   "x": 10.2072,
-   "y": 6.8334,
+   "room": "Entrance",
+   "x": 10.38,
+   "y": 6.7766,
    "h": 1.1,
-   "facing": "W",
-   "label": "3-gang light switch — kitchen, by the door, 110 cm (D4,D5,D6)",
+   "facing": "S",
+   "label": "3-gang light switch — corridor, beside the laundry door, 110 cm (kitchen lights) (D4,D5,D6)",
    "status": "engineer",
    "src": "PS",
    "pdf": [
     1203.1,
     865.3
    ],
-   "dim": "0.20 from the door jamb (to the height boxes)",
+   "dim": "registered (his 0.25 runs to a ceiling line)",
    "gangs": [
     "D4 — kitchen LED outlets: north-east corner, west wall 160, south wall west 10 (3)",
     "D5 — kitchen LED outlet, south wall east, 10 cm",
     "D6 — kitchen LED outlet, west wall 220"
    ],
+   "pdf_dec": [
+    10.38,
+    6.6
+   ],
+   "note": "1 Dec 2026 sheets: moved out of the kitchen to the corridor wall beside the laundry switch",
    "codes": [
     "D4",
     "D5",
@@ -2518,19 +2489,19 @@
    "type": "socket",
    "room": "Laundry",
    "x": 10.3232,
-   "y": 7.6688,
-   "h": 0.6,
+   "y": 7.1888,
+   "h": 0.2,
    "facing": "E",
-   "label": "Triple universal socket — laundry, west wall, 60 cm",
+   "label": "Triple universal socket — laundry, west wall, 20 cm",
    "status": "engineer",
    "src": "P",
    "pdf": [
     1225.7,
     796.2
    ],
-   "dim": "0.78 from the south wall (to the height box)",
+   "dim": "0.30 from the south wall (to the height box)",
    "gang": 3,
-   "note": "R01: KEY3: 0.30 + 0.50 = 0.80 -> 0.78 from the laundry's south wall"
+   "note": "R01: KEY3: 0.30 + 0.50 = 0.80 -> 0.78 from the laundry's south wall; 1 Dec 2026 sheets: 0.78 -> 0.30 from the south wall, 60 -> 20 cm"
   },
   {
    "id": "spot-49",
@@ -2540,7 +2511,7 @@
    "y": 8.8131,
    "h": 2.6,
    "facing": null,
-   "label": "Ceiling spot — guest bathroom, switch F2",
+   "label": "Ceiling spot — guest bathroom, switch F1",
    "status": "engineer",
    "src": "LS",
    "pdf": [
@@ -2548,7 +2519,7 @@
     467.3
    ],
    "dim": "0.37 / 0.68 / 0.68 from the north wall",
-   "circuit": "F2"
+   "circuit": "F1"
   },
   {
    "id": "spot-50",
@@ -2558,7 +2529,7 @@
    "y": 8.133,
    "h": 2.6,
    "facing": null,
-   "label": "Ceiling spot — guest bathroom, switch F2",
+   "label": "Ceiling spot — guest bathroom, switch F1",
    "status": "engineer",
    "src": "LS",
    "pdf": [
@@ -2566,7 +2537,7 @@
     520.2
    ],
    "dim": "0.37 / 0.68 / 0.68 from the north wall",
-   "circuit": "F2"
+   "circuit": "F1"
   },
   {
    "id": "spot-51",
@@ -2576,7 +2547,7 @@
    "y": 7.4514,
    "h": 2.6,
    "facing": null,
-   "label": "Ceiling spot — guest bathroom, switch F2",
+   "label": "Ceiling spot — guest bathroom, switch F1",
    "status": "engineer",
    "src": "LS",
    "pdf": [
@@ -2584,7 +2555,7 @@
     573.2
    ],
    "dim": "0.37 / 0.68 / 0.68 from the north wall",
-   "circuit": "F2"
+   "circuit": "F1"
   },
   {
    "id": "spot-52",
@@ -2632,7 +2603,7 @@
    "y": 7.279,
    "h": 2.6,
    "facing": null,
-   "label": "Ceiling spot — guest bathroom, switch F2",
+   "label": "Ceiling spot — guest bathroom, switch F1",
    "status": "engineer",
    "src": "LS",
    "pdf": [
@@ -2641,7 +2612,7 @@
    ],
    "dim": "registered",
    "note": "drawn as a linked pair of spots",
-   "circuit": "F2"
+   "circuit": "F1"
   },
   {
    "id": "spot-55",
@@ -2651,7 +2622,7 @@
    "y": 7.279,
    "h": 2.6,
    "facing": null,
-   "label": "Ceiling spot — guest bathroom, switch F2",
+   "label": "Ceiling spot — guest bathroom, switch F1",
    "status": "engineer",
    "src": "LS",
    "pdf": [
@@ -2660,7 +2631,7 @@
    ],
    "dim": "registered",
    "note": "drawn as a linked pair of spots",
-   "circuit": "F2"
+   "circuit": "F1"
   },
   {
    "id": "spot-56",
@@ -2708,7 +2679,7 @@
    "y": 8.643,
    "h": 2.6,
    "facing": null,
-   "label": "Ceiling exhaust fan — guest bathroom, over the WC, switch F1",
+   "label": "Ceiling exhaust fan — guest bathroom, over the WC, switch F2",
    "status": "engineer",
    "src": "LS",
    "pdf": [
@@ -2716,7 +2687,7 @@
     467.1
    ],
    "dim": "registered",
-   "circuit": "F1"
+   "circuit": "F2"
   },
   {
    "id": "ledfeed-14",
@@ -2811,8 +2782,8 @@
    ],
    "dim": "0.20 from the door jamb (to the height boxes)",
    "gangs": [
-    "F1 — guest bathroom spots over the WC / middle and exhaust fan",
-    "F2 — guest bathroom spots, vanity side and over the bath",
+    "F1 — guest bathroom spots (all 9)",
+    "F2 — guest bathroom exhaust fan",
     "F3 — guest bathroom LED outlets (4)"
    ],
    "codes": [
@@ -3201,79 +3172,22 @@
    "circuit": "R3"
   },
   {
-   "id": "walllight-7",
-   "type": "walllight",
-   "room": "Entrance",
-   "x": 6.5087,
-   "y": 4.3,
-   "h": 1.73,
-   "facing": "E",
-   "label": "Wall-light outlet — entrance hall, 173 cm, switch R3",
-   "status": "engineer",
-   "src": "LPS",
-   "pdf": [
-    574.4,
-    804.6
-   ],
-   "dim": "registered; H.L=+173cm",
-   "note": "drawn in black (not his blue), with a black leader note",
-   "circuit": "R3"
-  },
-  {
    "id": "walllight-8",
    "type": "walllight",
    "room": "Entrance",
    "x": 6.5087,
-   "y": 3.9,
-   "h": 2.08,
+   "y": 4.0801,
+   "h": 2.4,
    "facing": "E",
-   "label": "Wall-light outlet — entrance hall, 208 cm, switch R3",
+   "label": "Wall-light outlet — entrance alcove, 240 cm, switch R3",
    "status": "engineer",
    "src": "LPS",
    "pdf": [
     574.4,
     835.7
    ],
-   "dim": "registered; H.L=+208cm",
-   "note": "drawn in black (not his blue), with a black leader note",
-   "circuit": "R3"
-  },
-  {
-   "id": "walllight-9",
-   "type": "walllight",
-   "room": "Entrance",
-   "x": 6.5087,
-   "y": 3.9,
-   "h": 1.45,
-   "facing": "E",
-   "label": "Wall-light outlet — entrance hall, 145 cm, switch R3",
-   "status": "engineer",
-   "src": "LPS",
-   "pdf": [
-    590.7,
-    835.7
-   ],
-   "dim": "registered; H.L=+145cm",
-   "note": "drawn in black (not his blue), with a black leader note; drawn 36 cm off the wall, put on the wall",
-   "circuit": "R3"
-  },
-  {
-   "id": "walllight-10",
-   "type": "walllight",
-   "room": "Entrance",
-   "x": 7.01,
-   "y": 3.6031,
-   "h": 2.08,
-   "facing": "N",
-   "label": "Wall-light outlet — entrance hall, 208 cm, switch R3",
-   "status": "engineer",
-   "src": "LPS",
-   "pdf": [
-    601.6,
-    848.1
-   ],
-   "dim": "registered; H.L=+208cm",
-   "note": "drawn in black (not his blue), with a black leader note",
+   "dim": "0.48 from the alcove's south wall (0.47 to its north end); H.L=+240cm",
+   "note": "1 Dec 2026 sheets: one blue wall light in the alcove replaces his four black ones",
    "circuit": "R3"
   },
   {
@@ -3298,7 +3212,7 @@
    "id": "ledfeed-20",
    "type": "ledfeed",
    "room": "Entrance",
-   "x": 11.08,
+   "x": 10.837,
    "y": 3.6031,
    "h": 2.5,
    "facing": "N",
@@ -3309,8 +3223,12 @@
     917.8,
     851.2
    ],
-   "dim": "registered (0.15 / 0.70 / 0.20 from a grey line, not a wall); H.L=BELOW CEILING",
-   "note": "H.L=BELOW CEILING: put at 250",
+   "dim": "0.15 + 0.47 = 0.62 along the console (from a grey line, not a wall)",
+   "note": "H.L=BELOW CEILING: put at 250; 1 Dec 2026 sheets: 0.15 + 0.70 -> 0.15 + 0.47 along the console (23 cm west); a socket beside it (socket-60)",
+   "pdf_dec": [
+    10.837,
+    3.64
+   ],
    "circuit": "R4"
   },
   {
@@ -3414,7 +3332,7 @@
    ],
    "dim": "0.20 from the front-door jamb (to the height boxes)",
    "gangs": [
-    "R3 — entrance wall lights (6)",
+    "R3 — entrance / corridor wall lights (3)",
     "R4 — entrance LED outlets: console wall and corridor kitchen wall (4)",
     "R5 — outside wall light above the front door"
    ],
@@ -3465,19 +3383,23 @@
    "id": "doorbell-1",
    "type": "doorbell",
    "room": "Entrance",
-   "x": 9.17,
+   "x": 7.74,
    "y": 3.3471,
    "h": 1.35,
    "facing": "S",
-   "label": "Doorbell (BELL) — outside the front door, 135 cm",
+   "label": "Doorbell (BELL) — outside the front door, west side, 135 cm",
    "status": "engineer",
    "src": "P",
    "pdf": [
     1098.3,
     1247.6
    ],
-   "dim": "registered",
-   "note": "written as \"BELL\" beside a 135 box, outside the front door (not in his legend)"
+   "dim": "registered (its 135 box)",
+   "note": "written as \"BELL\" beside a 135 box, outside the front door (not in his legend); 1 Dec 2026 sheets: moved from the east side of the front door to the west side, by the DB",
+   "pdf_dec": [
+    7.74,
+    3.3
+   ]
   },
   {
    "id": "switch-13",
@@ -3926,7 +3848,7 @@
    "y": 8.9043,
    "h": 2.0,
    "facing": "E",
-   "label": "Wall LED outlet — dining, west wall, switch G4",
+   "label": "Wall LED outlet — dining, west wall, switch G3",
    "status": "engineer",
    "src": "LPS",
    "pdf": [
@@ -3936,7 +3858,7 @@
    "dim": "0.22 + 0.38 = 0.60 from the north wall",
    "h_unreadable": true,
    "note": "no height or leader: 200 taken from the dining niche LED",
-   "circuit": "G4"
+   "circuit": "G3"
   },
   {
    "id": "ledfeed-24",
@@ -4134,7 +4056,7 @@
    "gangs": [
     "G1 — dining spots (13)",
     "G2 — dining pendants (3)",
-    "G3 — dining niche LED outlet"
+    "G3 — dining niche and west-wall LED outlets (2)"
    ],
    "codes": [
     "G1",
@@ -4150,7 +4072,7 @@
    "y": 5.7262,
    "h": 1.1,
    "facing": "N",
-   "label": "3-gang light switch — dining, by the corridor door, 110 cm (G4,G5,G6)",
+   "label": "3-gang light switch — dining, by the corridor door, 110 cm (G5,T2,T3)",
    "status": "engineer",
    "src": "PS",
    "pdf": [
@@ -4159,14 +4081,15 @@
    ],
    "dim": "registered (his 0.40 runs from a wall nib Main doesn't have)",
    "gangs": [
-    "G4 — dining west-wall LED outlet",
     "G5 — dining north-window curtain-box LED",
-    "G6 — curtain motors (CURTAIN), 4 places: dining north window, dining slider, reception window, dining / reception divider"
+    "T2 — dining-slider curtain-box LED",
+    "T3 — reception-window curtain-box LED"
    ],
+   "note": "1 Dec 2026 sheets: codes G4,G5,G6 -> G5,T2,T3",
    "codes": [
-    "G4",
     "G5",
-    "G6"
+    "T2",
+    "T3"
    ]
   },
   {
@@ -4192,7 +4115,7 @@
    "type": "switch",
    "room": "Dining",
    "x": 21.2202,
-   "y": 8.4826,
+   "y": 8.547,
    "h": 1.2,
    "facing": "W",
    "label": "3-gang light switch — dining, by the terrace door, 120 cm (H1,H2,H3)",
@@ -4202,12 +4125,17 @@
     2384.4,
     668.7
    ],
-   "dim": "0.50 from the terrace-door jamb (to the height boxes)",
+   "dim": "0.50 from the terrace-door jamb to his 120 / 120 / 110 box row (y 8.547); side by side at a 9 cm pitch, 120 row socket / light switch / shutter, 110 row two shutters; the order along the wall is not on any sheet",
    "gangs": [
     "H1 — terrace wall lights (3)",
     "H2 — terrace planter LED (spotlights above the L-seat)",
     "H3 — terrace sofa-skirting LED"
    ],
+   "pdf_dec": [
+    21.159,
+    8.547
+   ],
+   "note": "1 Dec 2026 sheets: now in the 3-box stack (120 / 120 / 110) at 0.50 from the terrace-door jamb",
    "codes": [
     "H1",
     "H2",
@@ -4218,66 +4146,73 @@
    "id": "switch-19",
    "type": "switch",
    "room": "Dining",
-   "x": 21.2202,
-   "y": 8.4826,
-   "h": 1.1,
-   "facing": "W",
-   "label": "3-gang light switch — dining, by the terrace door, 110 cm (T1,T2,T3)",
+   "x": 21.01,
+   "y": 9.4973,
+   "h": 1.2,
+   "facing": "S",
+   "label": "1-gang light switch — coffee corner, north wall, 120 cm (T1)",
    "status": "engineer",
    "src": "PS",
    "pdf": [
     2395.2,
     668.7
    ],
-   "dim": "0.50 from the terrace-door jamb (to the height boxes)",
+   "dim": "registered (its 120 box, above the coffee-corner socket)",
    "gangs": [
-    "T1 — coffee-corner shelf LED",
-    "T2 — dining-slider curtain-box LED",
-    "T3 — reception-window curtain-box LED"
+    "T1 — coffee-corner shelf LED"
    ],
+   "pdf_dec": [
+    21.01,
+    9.3
+   ],
+   "note": "1 Dec 2026 sheets: moved from the terrace-door plate to the north wall by the shelf LED; now T1 only, 120",
    "codes": [
-    "T1",
-    "T2",
-    "T3"
-   ],
-   "note": "S09 lists 3 codes on this 110 plate; the power sheet (R01 too) draws it 1-gang"
+    "T1"
+   ]
   },
   {
    "id": "shutter-3",
    "type": "shutter",
    "room": "Dining",
-   "x": 21.2201,
-   "y": 8.38,
-   "h": 1.2,
+   "x": 21.2202,
+   "y": 8.504,
+   "h": 1.1,
    "facing": "W",
-   "label": "Shutter button switch — dining, by the terrace door",
+   "label": "Shutter button switch — dining, by the terrace door (in the 3-box stack), 110 cm",
    "status": "engineer",
    "src": "P",
    "pdf": [
     2393.1,
     698.9
    ],
-   "dim": "registered",
-   "h_unreadable": true,
-   "note": "no height box of its own: 120 taken from the light switch above it; R01: power-19: R01 adds a wire from it towards the dining opening's shutter outlet"
+   "dim": "0.50 from the terrace-door jamb to his 120 / 120 / 110 box row (y 8.547); side by side at a 9 cm pitch, 120 row socket / light switch / shutter, 110 row two shutters; the order along the wall is not on any sheet",
+   "note": "no height box of its own: 120 taken from the light switch above it; R01: power-19: R01 adds a wire from it towards the dining opening's shutter outlet; 1 Dec 2026 sheets: now one of three shutter switches here",
+   "pdf_dec": [
+    21.159,
+    8.504
+   ]
   },
   {
    "id": "shutter-4",
    "type": "shutter",
    "room": "Dining",
-   "x": 21.2196,
-   "y": 5.95,
+   "x": 21.2203,
+   "y": 8.59,
    "h": 1.1,
    "facing": "W",
-   "label": "Shutter button switch — dining / reception pier, 110 cm",
+   "label": "Shutter button switch — dining, by the terrace door (in the 3-box stack), 110 cm",
    "status": "engineer",
    "src": "P",
    "pdf": [
     2392.0,
     961.3
    ],
-   "dim": "registered (0.57 / 0.57 centres it on the pier between the two openings)",
-   "note": "R01: power-17/18, KEY2: R01 wires it to the shutter outlet at the dining opening (shutterout-4); a second shutter switch (shutter-5) under the same 110 box feeds the reception one"
+   "dim": "0.50 from the terrace-door jamb to his 120 / 120 / 110 box row (y 8.547); side by side at a 9 cm pitch, 120 row socket / light switch / shutter, 110 row two shutters; the order along the wall is not on any sheet",
+   "note": "R01: power-17/18, KEY2: R01 wires it to the shutter outlet at the dining opening (shutterout-4); a second shutter switch (shutter-5) under the same 110 box feeds the reception one; 1 Dec 2026 sheets: moved here from the dining / reception pier (the pier gets a socket, socket-59)",
+   "pdf_dec": [
+    21.159,
+    8.59
+   ]
   },
   {
    "id": "spot-84",
@@ -4936,9 +4871,9 @@
    "room": "Terrace",
    "x": 21.4753,
    "y": 2.33,
-   "h": 0.45,
+   "h": 0.8,
    "facing": "E",
-   "label": "Triple universal socket — terrace, house wall (south), 45 cm",
+   "label": "Triple universal socket — terrace, house wall (south), 80 cm",
    "status": "engineer",
    "src": "P",
    "pdf": [
@@ -4946,7 +4881,8 @@
     1352.2
    ],
    "dim": "registered",
-   "gang": 3
+   "gang": 3,
+   "note": "1 Dec 2026 sheets: 45 -> 80 cm"
   },
   {
    "id": "ledfeed-28",
@@ -4985,7 +4921,7 @@
    ],
    "dim": "registered",
    "h_unreadable": true,
-   "note": "no height written; put just under the 2.60 ceiling, in the curtain box; R01: light-06-Living, KEY1: new",
+   "note": "no height written; put just under the 2.60 ceiling, in the curtain box; R01: light-06-Living, KEY1: new; 1 Dec 2026 sheets: C6 (curtain motor) is on no plate on S09 R01",
    "circuit": "C5",
    "motor_circuit": "C6"
   },
@@ -5266,20 +5202,24 @@
   {
    "id": "shutter-5",
    "type": "shutter",
-   "room": "Reception",
-   "x": 21.2194,
-   "y": 5.615,
-   "h": 1.1,
+   "room": "Dining",
+   "x": 21.2202,
+   "y": 8.461,
+   "h": 1.2,
    "facing": "W",
-   "label": "Shutter button switch — dining / reception pier (lower), 110 cm",
+   "label": "Shutter button switch — dining, by the terrace door (in the 3-box stack), 120 cm",
    "status": "engineer",
    "src": "P",
    "pdf": [
     2392.0,
     997.5
    ],
-   "dim": "registered (under the 110 box it shares with shutter-4)",
-   "note": "R01: power-17/18, KEY2: new second shutter switch"
+   "dim": "0.50 from the terrace-door jamb to his 120 / 120 / 110 box row (y 8.547); side by side at a 9 cm pitch, 120 row socket / light switch / shutter, 110 row two shutters; the order along the wall is not on any sheet",
+   "note": "R01: power-17/18, KEY2: new second shutter switch; 1 Dec 2026 sheets: moved here from the dining / reception pier; he draws it in one stack with a 120 socket and a 110 shutter switch",
+   "pdf_dec": [
+    21.064,
+    8.461
+   ]
   },
   {
    "id": "switch-20",
@@ -5328,7 +5268,7 @@
    "gangs": [
     "A10 — master curtain motor (CURTAIN)"
    ],
-   "note": "the power sheet draws this plate as the roller-shutter switch (hatched) and R01 wires it to the new shutter outlet; S09 codes it A10 with 'CURTAIN' at the curtain box; R01: was shutter-2 (KEY2)",
+   "note": "the power sheet draws this plate as the roller-shutter switch (hatched) and R01 wires it to the new shutter outlet; S09 codes it A10 with 'CURTAIN' at the curtain box; R01: was shutter-2 (KEY2); S09 R01 prints 'A10,A6' for this 110 box: the curtain switch (A10) and the light switch beside it (switch-22, A6)",
    "codes": [
     "A10"
    ]
@@ -5337,8 +5277,8 @@
    "id": "ledfeed-31",
    "type": "ledfeed",
    "room": "Terrace",
-   "x": 22.126,
-   "y": 2.243,
+   "x": 22.08,
+   "y": 3.0,
    "h": 0.1,
    "facing": "N",
    "label": "Wall LED outlet — terrace L-seat, sofa skirting, 10 cm, switch H3",
@@ -5348,8 +5288,269 @@
     1776.1,
     964.4
    ],
-   "dim": "0.65 from the house wall; H.L=+10cm SOFA SKIRTING",
-   "note": "R01: light-08-Terrace, power-20..28, KEY4: new",
+   "dim": "registered (on the L-seat's front, north end); H.L=+10cm SOFA SKIRTING",
+   "note": "R01: light-08-Terrace, power-20..28, KEY4: new; 1 Dec 2026 sheets: moved 0.8 m north along the L-seat; a second H3 LED at the north end (ledfeed-32)",
+   "pdf_dec": [
+    22.08,
+    3.0
+   ],
+   "circuit": "H3"
+  },
+  {
+   "id": "socket-56",
+   "type": "socket",
+   "room": "Master bedroom",
+   "x": 3.593,
+   "y": 4.5529,
+   "h": 0.45,
+   "facing": "N",
+   "label": "Single socket — master bedroom, dresser wall, 45 cm",
+   "status": "engineer",
+   "src": "P",
+   "pdf": [
+    496.0,
+    1101.1
+   ],
+   "dim": "registered",
+   "gang": 1,
+   "note": "1 Dec 2026 sheets: new"
+  },
+  {
+   "id": "socket-57",
+   "type": "socket",
+   "room": "Master bedroom",
+   "x": 4.5143,
+   "y": 5.581,
+   "h": 0.45,
+   "facing": "W",
+   "label": "Single socket — master bedroom, dresser-niche side wall, 45 cm (under the AC switch)",
+   "status": "engineer",
+   "src": "P",
+   "pdf": [
+    585.5,
+    1001.3
+   ],
+   "dim": "registered",
+   "gang": 1,
+   "note": "1 Dec 2026 sheets: new, beside the AC switch's 110 box"
+  },
+  {
+   "id": "socket-58",
+   "type": "socket",
+   "room": "Entrance",
+   "x": 5.7579,
+   "y": 5.5472,
+   "h": 0.45,
+   "facing": "S",
+   "label": "Single socket — corridor, outside the master bedroom door, 45 cm",
+   "status": "engineer",
+   "src": "P",
+   "pdf": [
+    729.8,
+    1018.7
+   ],
+   "dim": "registered, under the 120 light switch",
+   "gang": 1,
+   "note": "1 Dec 2026 sheets: new"
+  },
+  {
+   "id": "socket-59",
+   "type": "socket",
+   "room": "Dining",
+   "x": 21.2195,
+   "y": 5.653,
+   "h": 0.45,
+   "facing": "W",
+   "label": "Single socket — dining / reception pier, 45 cm",
+   "status": "engineer",
+   "src": "P",
+   "pdf": [
+    2393.2,
+    993.4
+   ],
+   "dim": "registered (0.57 / 0.57 on the pier)",
+   "gang": 1,
+   "note": "1 Dec 2026 sheets: new, where the two shutter switches were"
+  },
+  {
+   "id": "socket-60",
+   "type": "socket",
+   "room": "Entrance",
+   "x": 10.96,
+   "y": 3.6031,
+   "h": 0.45,
+   "facing": "N",
+   "label": "Single socket — entrance console wall, 45 cm",
+   "status": "engineer",
+   "src": "P",
+   "pdf": [
+    1291.6,
+    1210.9
+   ],
+   "dim": "registered",
+   "gang": 1,
+   "note": "1 Dec 2026 sheets: new, between the console LEDs"
+  },
+  {
+   "id": "socket-61",
+   "type": "socket",
+   "room": "Dining",
+   "x": 21.2203,
+   "y": 8.633,
+   "h": 1.2,
+   "facing": "W",
+   "label": "Single socket — dining, by the terrace door, 120 cm",
+   "status": "engineer",
+   "src": "P",
+   "pdf": [
+    2368.6,
+    671.6
+   ],
+   "dim": "0.50 from the terrace-door jamb to his 120 / 120 / 110 box row (y 8.547); side by side at a 9 cm pitch, 120 row socket / light switch / shutter, 110 row two shutters; the order along the wall is not on any sheet",
+   "gang": 1,
+   "note": "1 Dec 2026 sheets: new, beside the shutter switches"
+  },
+  {
+   "id": "socket-62",
+   "type": "socket",
+   "room": "Reception",
+   "x": 21.2192,
+   "y": 2.91,
+   "h": 0.45,
+   "facing": "W",
+   "label": "Single socket — reception, east wall by the window, 45 cm",
+   "status": "engineer",
+   "src": "P",
+   "pdf": [
+    2392.1,
+    1289.6
+   ],
+   "dim": "registered (its 45 box)",
+   "gang": 1,
+   "note": "1 Dec 2026 sheets: new"
+  },
+  {
+   "id": "shutter-6",
+   "type": "shutter",
+   "room": "Living room",
+   "x": 4.988,
+   "y": 0.553,
+   "h": 1.1,
+   "facing": "N",
+   "label": "Shutter button switch — living room, window wall, 110 cm",
+   "status": "engineer",
+   "src": "PS",
+   "pdf": [
+    646.7,
+    1527.7
+   ],
+   "dim": "in socket-3's 110 / 45 box stack (0.20 + 0.95 = 1.15 from the east wall)",
+   "note": "S09 R01 draws this plate about 0.34 m further east (power sheet used); 1 Dec 2026 sheets: new"
+  },
+  {
+   "id": "acsw-5",
+   "type": "acsw",
+   "room": "Master bathroom",
+   "x": 2.1885,
+   "y": 6.571,
+   "h": 1.1,
+   "facing": "W",
+   "label": "AC switch — master bathroom side of the bedroom wall, 110 cm",
+   "status": "engineer",
+   "src": "P",
+   "pdf": [
+    338.3,
+    894.4
+   ],
+   "dim": "1.10 from socket-12's 110 box (his dimension, to this 110 box)",
+   "note": "drawn on the bathroom side of the wall where his base drawing has the bathroom door (Main has a solid wall here); which AC it works is not written; 1 Dec 2026 sheets: new"
+  },
+  {
+   "id": "switch-22",
+   "type": "switch",
+   "room": "Master bedroom",
+   "x": 5.49,
+   "y": 9.0171,
+   "h": 1.1,
+   "facing": "S",
+   "label": "1-gang light switch — master bedroom window, 110 cm (A6)",
+   "status": "engineer",
+   "src": "PS",
+   "pdf": [
+    700.9,
+    636.4
+   ],
+   "dim": "registered (shares the curtain switch's 110 box)",
+   "gangs": [
+    "A6 — bedroom wardrobe LED outlet"
+   ],
+   "note": "1 Dec 2026 sheets: new: works the bedroom wardrobe LED (A6); S09 R01 prints 'A10,A6' for the 110 box it shares with the curtain switch (switch-21)",
+   "codes": [
+    "A6"
+   ]
+  },
+  {
+   "id": "switch-23",
+   "type": "switch",
+   "room": "Master bedroom",
+   "x": 2.3045,
+   "y": 6.37,
+   "h": 1.2,
+   "facing": "E",
+   "label": "2-gang light switch — master bedroom, south bedside, 120 cm (Q1,Q2)",
+   "status": "engineer",
+   "src": "S",
+   "pdf": [
+    361.7,
+    916.0
+   ],
+   "dim": "registered, beside the 75 bedside plate (moved with it)",
+   "gangs": [
+    "Q1 — dressing spots (2)",
+    "Q2 — dressing wardrobe LED outlet"
+   ],
+   "note": "1 Dec 2026 sheets: new on S09 R01: dressing spots and wardrobe LED; S09 R01 only (the power sheet draws one switch at this bedside)",
+   "codes": [
+    "Q1",
+    "Q2"
+   ]
+  },
+  {
+   "id": "sensor-9",
+   "type": "sensor",
+   "room": "Guest bathroom",
+   "x": 13.58,
+   "y": 7.61,
+   "h": 2.6,
+   "facing": null,
+   "label": "Motion sensor (MS) — guest bathroom ceiling",
+   "status": "engineer",
+   "src": "LS",
+   "pdf": [
+    1112.1,
+    547.4
+   ],
+   "dim": "registered",
+   "note": "1 Dec 2026 sheets: new"
+  },
+  {
+   "id": "ledfeed-32",
+   "type": "ledfeed",
+   "room": "Terrace",
+   "x": 23.57,
+   "y": 9.52,
+   "h": 0.1,
+   "facing": "S",
+   "label": "Wall LED outlet — terrace, north recess (L-seat end), 10 cm, switch H3",
+   "status": "engineer",
+   "src": "PSS",
+   "pdf": [
+    2653.3,
+    575.8
+   ],
+   "dim": "registered",
+   "h_unreadable": true,
+   "note": "no height written: 10 taken from the other H3 (sofa-skirting) LED; not on the light sheet; 1 Dec 2026 sheets: new",
    "circuit": "H3"
   }
  ],

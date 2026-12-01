@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 from light_power_plan_points import (POINTS, REG, SHEET_M, SHEET_DPI, R01_DROP, R01_CHANGE, R01_ADD,  # noqa: E402
-                                     CODES, CIRCUIT, MOTOR, NO_CODE, PLATES)
+                                     CODES, CIRCUIT, MOTOR, NO_CODE, PLATES, DEC_DROP, DEC_CHANGE, DEC_ADD)
 
 OUT = ROOT / "electrical-light-power-plan.json"
 M = json.loads(subprocess.run(["node", "-e", 'global.window={};require("./model-light-power-plan.js");'
@@ -110,7 +110,7 @@ def sheet_pt(sheet, x, y):
 P, issues, keyed = [], [], {}
 count = Counter()
 FIRST = {id(e) for e in POINTS}
-for e in POINTS + R01_ADD:
+for e in POINTS + R01_ADD + DEC_ADD:
     t = e["type"]
     cx, cy = e["reg"]
     regs = [(m[0], m[1]) for m in e["members"]] if e.get("members") else [(cx, cy)]
@@ -162,6 +162,8 @@ for e in POINTS + R01_ADD:
             d["note"] = e["note"]
         if e.get("r01"):
             d["note"] = "; ".join(filter(None, [d.get("note"), f"R01: {e['r01']}"]))
+        if e.get("dec"):
+            d["note"] = "; ".join(filter(None, [d.get("note"), f"1 Dec 2026 sheets: {e['dec']}"]))
         d["_first"] = id(e) in FIRST  # from his first sheets (R01_DROP applies to these only)
         P.append(d)
         if QA:
@@ -187,6 +189,42 @@ for pid, ch in R01_CHANGE.items():
             d["note"] = "; ".join(filter(None, [d.get("note"), f"R01: {v}"]))
         else:
             d[k] = v
+
+# 1 Dec 2026: his re-issued sheets (DEC_ADD went through the loop above)
+P = [d for d in P if d["id"] not in DEC_DROP]
+byid = {d["id"]: d for d in P}
+assert len(byid) == len(P), "duplicate ids"
+for pid, ch in DEC_CHANGE.items():
+    d, log = byid[pid], []
+    if "reg" in ch:  # re-placed from his new symbol, snapped to the wall it's drawn on
+        rx, ry = ch["reg"]
+        if "facing" in ch:  # on a wall Main's model doesn't have (the terrace seat): as drawn
+            fx, fy, snap = rx, ry, 0
+        else:
+            wall = ch.get("wall") or OPP[d["facing"]]
+            fx, fy, snap = face(rx, ry, wall)
+            d["facing"] = OPP[wall]
+        d["x"], d["y"] = fx, fy
+        d["pdf_dec"] = [round(rx, 3), round(ry, 3)]
+        if snap > 0.25:
+            issues.append(f"{pid}: snap {snap:.2f} m to the {wall} wall")
+    if "move" in ch:
+        d["x"], d["y"] = round(d["x"] + ch["move"][0], 4), round(d["y"] + ch["move"][1], 4)
+    if "r" in ch:
+        d["x"], d["y"] = (round(v_, 4) for v_ in dimmed(d["x"], d["y"], ch["r"], log))
+    for k, v in ch.items():
+        if k in ("reg", "wall", "move", "r"):
+            continue
+        if k == "dec":
+            d["note"] = "; ".join(filter(None, [d.get("note"), f"1 Dec 2026 sheets: {v}"]))
+        elif k == "note" and not v:
+            d.pop("note", None)
+        elif k == "unreadable_h":
+            d.pop("h_unreadable", None) if not v else d.update(h_unreadable=True)
+        else:
+            d[k] = v
+    if QA:
+        qa.append(f"DEC {pid:13s} -> ({d['x']:.3f},{d['y']:.3f}) h {d['h']}  {'; '.join(log)}")
 
 # S09: each load's switch code, each plate's codes (gangs), two-way where a code is on several plates
 LOADS = {"spot", "wpspot", "pendant", "walllight", "ledfeed", "curtainled", "fan"}
@@ -243,7 +281,7 @@ legend = {
 OUT.write_text(json.dumps({
     "version": "light-power-plan",
     "source": "Site engineer's drawings only (Level Up Construction Innovations, Nov 2026): Power Plan S07 R01, Lighting Plan "
-              "S08 R01, switches S09 (no revision number)",    "built_by": "build_electrical_light_power_plan.py (edit light_power_plan_points.py, then rerun)",
+              "S08 R01, Switches Plan S09 R01 (sheets re-issued 1 Dec 2026)",    "built_by": "build_electrical_light_power_plan.py (edit light_power_plan_points.py, then rerun)",
     "heights": "metres; his boxed heights and H.L= notes (cm), as written",
     "lighting": "fixtures",
     "legend": legend, "points": P, "lines": [],

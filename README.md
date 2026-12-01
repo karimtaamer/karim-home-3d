@@ -401,12 +401,14 @@ flags as Main, its own column-face lock (`lp-column-face`), in `edit_ai_pull.py`
 **Engineer Electrical Plan (24 Nov 2026)** is the same version renamed (menu name only: the id `light-power-plan`, its files,
 Edit AI data and old `?v=light-power-plan` links are unchanged; `index.html`'s `V_ALIAS` also opens it from
 `?v=engineer-electrical-plan`). Its `electrical-light-power-plan.json` holds only what the site engineer drew on his latest
-sheets, Power Plan S07 R01, Lighting Plan S08 R01 and the switches sheet S09, at his dimensions and heights, nothing of
+sheets, Power Plan S07 R01, Lighting Plan S08 R01 and Switches Plan S09 R01 (all three re-issued 1 Dec 2026, still titled
+R01), at his dimensions and heights, nothing of
 Main's: `python3 build_electrical_light_power_plan.py` (data in `light_power_plan_points.py`: POINTS are his first sheets,
 each symbol registered off the PDFs, his written dimensions applied from Main's wall faces, wall points snapped 3 mm proud;
-R01_DROP / R01_CHANGE / R01_ADD bring them to R01; CIRCUIT / MOTOR / PLATES carry S09's switch codes). Points have
-`status: "engineer"`, `src` L / P / S or combos, `pdf` (the symbol on that R01 / S09 sheet), `dim` and `note` ("R01: ..." for
-what the revision changed); loads have `circuit` (the S09 code beside them; curtain boxes also `motor_circuit`), switches
+R01_DROP / R01_CHANGE / R01_ADD bring them to R01; DEC_DROP / DEC_CHANGE / DEC_ADD to the 1 Dec 2026 re-issue, with
+`pdf_dec` the symbol registered in metres; CIRCUIT / MOTOR / PLATES carry S09's switch codes). Points have
+`status: "engineer"`, `src` L / P / S or combos, `pdf` (the symbol on that R01 / S09 sheet), `dim` and `note` ("R01: ..." /
+"1 Dec 2026 sheets: ..." for what each re-issue changed); loads have `circuit` (the S09 code beside them; curtain boxes also `motor_circuit`), switches
 `codes` and one gang per code, and plates sharing a code are `two_way`. New kinds (shutter / AC / heater switches, USB, "W",
 HDMI, IP65 box, curtain-box LED, shutter outlet) are in `electrical.js`.
 

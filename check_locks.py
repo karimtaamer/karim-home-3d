@@ -45,12 +45,13 @@ def _model(text):
 def _tv(furnish):
     b = _block(furnish, "--- Reception: TV wall")
     tall = b and re.search(r"const tall = (?:KC \? )?\[\[([-\d.]+),\s*([-\d.]+)\],\s*\[([-\d.]+),\s*([-\d.]+)\]\]", b)
-    hole = b and re.search(r"tall\.map\(\(\[x0, x1\]\) => \[x0, x1, ([\d.]+), ([\d.]+), ([\d.]+)\]\)", b)
+    hole = b and re.search(r"tall\.map\(\(\[x0, x1\]\) => \[x0, x1, ([\d.]+), ([\d.]+), ([\d.]+|TR)\]\)", b)
+    tr = _num(b, r"const TR = KC \? ([\d.]+)") if b else None  # the tall niches' corner radius, when it's a named const
     shelves = b and re.search(r"for \(const y of \[([^\]]+)\]\)", b)
     return {"item_x": _num(b, r"item\(\s*([-\d.]+)\s*,"), "run": _num(b, r"D0 = KC \? ([\d.]+)"),
             "tv": _num(b, r"D1 = KC \? ([\d.]+)"), "splay": _num(b, r"const splay = (?:KC \? )?([\d.]+)"),
             "tall": [float(tall.group(i)) for i in range(1, 5)] if tall else None,
-            "hole": [float(hole.group(i)) for i in range(1, 4)] if hole else None,
+            "hole": [float(hole.group(1)), float(hole.group(2)), tr if hole.group(3) == "TR" else float(hole.group(3))] if hole else None,
             "shelves": _nums(shelves.group(1)) if shelves else None,
             "edge": _num(b, r"edge = KC \? (-?[\d.]+)"),
             "low": _nums(re.search(r"const low = KC \? \[([^\]]+)\]", b).group(1))[:2] if b and re.search(r"const low = KC \? \[([^\]]+)\]", b) else None,
@@ -98,13 +99,16 @@ def check(lock, files):
         for name, got, w in zip(("width", "bottom", "top", "corner radius"), (x1 - x0, y0, y1, r), want):
             if not near(got, w):
                 out.append(f"buffet niche {name} {round(got, 4)}, locked at {w}")
+        if "x" in lock and not (near(x0, lock["x"][0]) and near(x1, lock["x"][1])):
+            out.append(f"buffet niche at {[x0, x1]}, locked at {lock['x']}")
         if [round(v, 3) for v in _nums(sh.group(1))] != lock["shelves"]:
             out.append(f"buffet shelves {sh.group(1)}, locked at {lock['shelves']}")
-        if t["tall"] and t["hole"]:  # and the TV wall's tall niches are still the same opening
+        if t["tall"] and t["hole"]:  # and the TV wall's tall niches are still the same family (own width / radius if locked)
+            tw, tr = lock.get("tv_width", lock["width"]), lock.get("tv_r", lock["r"])
             for a, b_ in zip(t["tall"][::2], t["tall"][1::2]):
-                if not near(b_ - a, lock["width"]):
-                    out.append(f"TV wall tall niche width {round(b_ - a, 4)} no longer matches the buffet's {lock['width']}")
-            for name, got, w in zip(("bottom", "top", "corner radius"), t["hole"], want[1:]):
+                if not near(b_ - a, tw):
+                    out.append(f"TV wall tall niche width {round(b_ - a, 4)}, locked at {tw}")
+            for name, got, w in zip(("bottom", "top", "corner radius"), t["hole"], (lock["y0"], lock["y1"], tr)):
                 if not near(got, w):
                     out.append(f"TV wall tall niche {name} {got} no longer matches the buffet's {w}")
             if t["shelves"] and [round(v, 3) for v in t["shelves"]] != lock["shelves"]:

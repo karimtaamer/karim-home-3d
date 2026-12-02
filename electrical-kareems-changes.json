@@ -2710,12 +2710,12 @@
    "type": "ledfeed",
    "room": "Terrace",
    "x": 21.4753,
-   "y": 2.73,
+   "y": 2.96,
    "h": 0.3,
    "facing": "E",
    "label": "Seat-lip LED — IP65 box on the house wall",
    "status": "added",
-   "note": "Dad's review (Karim 11 Nov 2026): moved from inside the seat storage to the house wall; cable under the deck to the seat. Planter 28 cm (Karim 15 Nov 2026): 8 cm north with the seat front (was y 2.65)"
+   "note": "Dad's review (Karim 11 Nov 2026): moved from inside the seat storage to the house wall; cable under the deck to the seat. On the seat front line: 1.18 from the parapet (planter 28 + back 10 + seat 80, Karim 2 Dec 2026; was y 2.73)"
   },
   {
    "id": "ledfeed-212",

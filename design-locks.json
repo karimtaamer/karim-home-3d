@@ -148,15 +148,15 @@
     {
       "id": "kc-tv-niche-depths",
       "version": "kareems-changes",
-      "what": "Main (Karim, 1 Nov 2026): TV box 0.28 and recessed run 0.18 off the DWG back line (x 17.2622), i.e. run 0.1922 / TV box 0.2922 from the item at x 17.25; a straight 10 cm diagonal cut over 0.2709 between them (supersedes Option A 0.2122 / 0.2922 / 0.08 over 0.20).",
+      "what": "Main (Karim, 2 Dec 2026): TV box 0.28 and recessed run 0.18 off the DWG back line (x 17.2622), i.e. run 0.1922 / TV box 0.2922 from the item at x 17.25; a straight 10 cm diagonal cut over 0.4465 between them (design 41.7 on a 3.29 wall; the DWG wall is 3.321). Was 0.2709 (1 Nov 2026).",
       "run_depth": 0.1922,
       "tv_depth": 0.2922,
       "step": 0.1,
-      "splay": 0.2709,
+      "splay": 0.4465,
       "tol": 0.003,
       "decided_by": "Karim",
-      "date": "2026-11-01",
-      "ref": "pt477u (TV wall 28 / recess 18 / 10 cm diagonal); was Option A (t306s1346)",
+      "date": "2026-12-02",
+      "ref": "pt833u (apply the v7 TV wall to Main: 25 cm niches, 10 cm gaps, straight diagonal); was pt477u",
       "names": [
         "tv wall",
         "tv library",
@@ -173,7 +173,7 @@
     {
       "id": "kc-buffet-niche-matches-tv",
       "version": "kareems-changes",
-      "what": "Dining buffet niche = the TV wall's tall niche opening: 0.34 wide, 0.42-2.20 high, r 0.13, shelves 0.86 / 1.30 / 1.74, same family/curve.",
+      "what": "Dining buffet niche 0.34 wide, centred in the 70 cm niche block (18 / 34 / 18: local [-1.033, -0.693], plan y 6.967-7.307), 0.42-2.20 high, r 0.13, shelves 0.86 / 1.30 / 1.74. The TV wall's tall niches are the same family (0.42-2.20, same shelves) but 0.25 wide with r 0.09 (Karim 2 Dec 2026; were 0.34 / r 0.13 like the buffet).",
       "width": 0.34,
       "y0": 0.42,
       "y1": 2.2,
@@ -185,8 +185,8 @@
       ],
       "tol": 0.003,
       "decided_by": "Karim",
-      "date": "2026-10-25",
-      "ref": "Notion execution notes (buffet same curve and niche size as TV library), 8e25b0f",
+      "date": "2026-12-02",
+      "ref": "pt833u (v7: TV niches 25, buffet niche centred 18/34/18); was Notion execution notes, 8e25b0f",
       "names": [
         "buffet",
         "sideboard",
@@ -197,34 +197,40 @@
         "tall niche",
         "مكتبة التلفزيون",
         "مكتبة التليفزيون"
-      ]
+      ],
+      "x": [
+        -1.033,
+        -0.693
+      ],
+      "tv_width": 0.25,
+      "tv_r": 0.09
     },
     {
       "id": "kc-tv-wall-centring",
       "version": "kareems-changes",
-      "what": "Reception TV wall (item at plan y 3.67, local x along the wall, +x = north toward the column; plan y = 3.67 + local): the TV 166.81 x 95.78 cm and its low niche are centred on the ELEVATED 0.28 panel, 2.20 long from the diagonal cut (local -0.4786, plan y 3.1914) to the column seam (local 1.72, plan y 5.3914): centre local 0.6207 (plan y 4.2907). Low niche [-0.2693, 1.5107] (0.2093 clear each side). Never past the column. Run behind (0.18, 0.85 long from the south wall face at local -1.5995 to the cut at -0.7495): two tall niches at [-1.5428,-1.2028] and [-1.1462,-0.8062] (0.0567 margins and gap).",
-      "tv_center": 0.6207,
+      "what": "Reception TV wall (item at plan y 3.67, local x along the wall, +x = north toward the column; plan y = 3.67 + local): the Hisense 75Q7N 167.3 x 96 cm and its 178 low niche are centred on the ELEVATED 0.28 panel, 2.073 long from the diagonal cut (local -0.353, plan y 3.317) to the column seam (local 1.72, plan y 5.3914): centre local 0.6835 (plan y 4.3535), 20 cm each side of the TV. Never past the column. Run behind (0.18, 0.80 long from the south wall face at local -1.5995 to -0.7995): two 25 cm tall niches at [-1.4995,-1.2495] and [-1.1495,-0.8995] (10 cm margins and gap).",
+      "tv_center": 0.6835,
       "low": [
-        -0.2693,
-        1.5107
+        -0.2065,
+        1.5735
       ],
-      "edge": -0.4786,
+      "edge": -0.353,
       "tall": [
         [
-          -1.5428,
-          -1.2028
+          -1.4995,
+          -1.2495
         ],
         [
-          -1.1462,
-          -0.8062
+          -1.1495,
+          -0.8995
         ]
       ],
       "column_x": 1.72,
-      "tv_width": 1.668,
+      "tv_width": 1.673,
       "tol": 0.003,
       "decided_by": "Karim",
-      "date": "2026-11-01",
-      "ref": "pt477u (1 Nov 2026, 2.20 / 0.85 lengths); centring rule from t315",
+      "date": "2026-12-02",
+      "ref": "pt833u (2 Dec 2026, v7 TV wall: 80 recess / diagonal / 207.3 TV part); was pt477u (2.20 / 0.85)",
       "names": [
         "tv wall",
         "tv library",
@@ -240,7 +246,7 @@
         "elevated wall"
       ],
       "panel": [
-        -0.4786,
+        -0.353,
         1.72
       ]
     }

@@ -490,8 +490,8 @@ feed("Guest bathroom", "Shower-niche LED (2 niches) — wall box high on the sou
      "Dad's review (Karim 11 Nov 2026): on the south wall face over the door head, above the wet zones; 24 V IP67 strip in the niches")
 feed("Laundry", "Under-cabinet LED — driver in the upper cabinet", (11.16, 8.96), 1.70, "S")
 # Terrace LED feeds on the house wall (Dad's review (Karim 11 Nov 2026)): not out in the furniture; the low-voltage cable runs from here to the seat / counter.
-pt("ledfeed", "Terrace", "Seat-lip LED — IP65 box on the house wall", wall="W", x=21.8, y=2.73, h=0.3, status="added",
-   note="Dad's review (Karim 11 Nov 2026): moved from inside the seat storage to the house wall; cable under the deck to the seat. Planter 28 cm (Karim 15 Nov 2026): 8 cm north with the seat front (was y 2.65)")
+pt("ledfeed", "Terrace", "Seat-lip LED — IP65 box on the house wall", wall="W", x=21.8, y=2.96, h=0.3, status="added",
+   note="Dad's review (Karim 11 Nov 2026): moved from inside the seat storage to the house wall; cable under the deck to the seat. On the seat front line: 1.18 from the parapet (planter 28 + back 10 + seat 80, Karim 2 Dec 2026; was y 2.73)")
 pt("ledfeed", "Terrace", "BBQ counter LED — IP65 box on the house wall", wall="W", x=21.8, y=8.95, h=0.3, status="added",
    note="Dad's review (Karim 11 Nov 2026): moved from inside the BBQ counter to the house wall; cable under the deck to the counter")
 

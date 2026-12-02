@@ -1884,14 +1884,15 @@ export function furnish(scene, M, mat, version = "main") {
     // North end (local x 1.72) meets the reception column at plan y 5.3914 — keep that edge flat/flush.
     const KC = ["kareems-changes", "karims-version"].includes(version);
     // Kareem's: the TV box face is flush with the reception column's face as the DXF and survey draw it (plan x
-    // 17.542, DWG 207.9471), one continuous surface. Main (Karim, 1 Nov 2026): TV box 0.28 and the recessed run 0.18
-    // off the DWG back line (x 17.2622), so the run front is x 17.4422, 0.10 behind the box; the box runs 2.20 from the
-    // column seam (edge local -0.4786, plan y 3.1914) and the run 0.85 from the south wall face (plan y 2.0705, local
-    // -1.5995) to -0.7495, joined by a straight 10 cm diagonal cut over the 0.2709 between.
-    const H = M.ceiling, edge = KC ? -0.4786 : -0.46, D0 = KC ? 0.1922 : 0.28, D1 = KC ? 0.2922 : 0.36;  // run depth, TV box depth
+    // 17.542, DWG 207.9471), one continuous surface. Main (Karim, 2 Dec 2026): TV box 0.28 and the recessed run 0.18
+    // off the DWG back line (x 17.2622), so the run front is x 17.4422, 0.10 behind the box. The run is 0.80 from the
+    // south wall face (plan y 2.0705, local -1.5995) to -0.7995: 10 / 25 niche / 10 / 25 niche / 10. The box is 2.073
+    // from the column seam (edge local -0.353, plan y 3.317): TV 167.3 with 20 each side. A straight diagonal cut joins
+    // them over the 0.4465 between (the DWG wall is 3.321, so the diagonal takes the 2.95 cm over the 3.29 design).
+    const H = M.ceiling, edge = KC ? -0.353 : -0.46, D0 = KC ? 0.1922 : 0.28, D1 = KC ? 0.2922 : 0.36;  // run depth, TV box depth
     const dz0 = D0 - 0.28, dz1 = D1 - 0.36;  // shelf styling keeps its distance from the fronts
-    // Kareem's: TV 166.8 x 95.8 x 7.7 cm in a flat rectangular opening centred over the niche (render).
-    const TW = KC ? 1.668 : 1.50, TH = KC ? 0.958 : 0.85, TD = KC ? 0.077 : 0.03;
+    // Kareem's: Hisense 75Q7N, 167.3 x 96 x 7.9 cm, in a flat rectangular opening centred over the niche (render).
+    const TW = KC ? 1.673 : 1.50, TH = KC ? 0.96 : 0.85, TD = KC ? 0.079 : 0.03;
     const slab = (x0, x1, d, holes) => {
       const s = new THREE.Shape([new THREE.Vector2(x0, 0), new THREE.Vector2(x1, 0), new THREE.Vector2(x1, H), new THREE.Vector2(x0, H)]);
       for (const h of holes) s.holes.push(roundRect(new THREE.Path(), ...h));
@@ -1904,11 +1905,12 @@ export function furnish(scene, M, mat, version = "main") {
       mesh(new THREE.ExtrudeGeometry(roundRect(new THREE.Shape(), x0, x1, y0, y1, r), { depth: 0.01, bevelEnabled: false, curveSegments: 12 }), honeyOak, q.g);
     };
     // Kareem's (Karim t315, 25 Oct 2026): the TV and its low niche are centred on the ELEVATED panel — the proud D1
-    // box face from the diagonal cut (local edge -0.4786) to the column seam (local 1.72, plan y 5.3914): centre
-    // local 0.6207 (plan y 4.2907), 0.2093 clear each side for the low niche. Nothing goes on the column. The run behind
-    // keeps the two tall niches centred in -1.5995 to -0.7495 (south wall face to the cut): 0.0567 / 0.34 / 0.0566 / 0.34 / 0.0567.
-    const tall = KC ? [[-1.5428, -1.2028], [-1.1462, -0.8062]] : [[-1.59, -1.25], [-1.11, -0.77]];
-    const low = KC ? [-0.2693, 1.5107, 0.33, 0.69, 0.1] : [-0.4, 1.38, 0.33, 0.69, 0.1];
+    // box face from the diagonal cut (local edge -0.353) to the column seam (local 1.72, plan y 5.3914): centre
+    // local 0.6835 (plan y 4.3535), 0.1475 clear each side of the 178 low oak niche (0.30-0.69). Nothing goes on the
+    // column. The run behind holds the two 25 cm tall niches (r 0.09): 0.10 / 0.25 / 0.10 / 0.25 / 0.10 from the south wall face.
+    const tall = KC ? [[-1.4995, -1.2495], [-1.1495, -0.8995]] : [[-1.59, -1.25], [-1.11, -0.77]];
+    const low = KC ? [-0.2065, 1.5735, 0.33, 0.69, 0.1] : [-0.4, 1.38, 0.33, 0.69, 0.1];
+    const TR = KC ? 0.09 : 0.13;  // tall-niche corner radius
     // Main (26 Oct): the HW-B450F sub (34.3 high) can't stand in the 32.4 clear inside the 18 mm oak lining, so the
     // niche floor drops 3 cm to 0.30 (35.4 clear); styling on the floor follows it by fl.
     const SB = version === "kareems-changes";
@@ -1923,10 +1925,10 @@ export function furnish(scene, M, mat, version = "main") {
     // Main: Samsung HW-B450F bar (85.88 x 5.9 x 7.5) centred under the TV in a plaster slot 7.5 deep, midway between
     // the niche top (0.69) and the TV opening (0.805), 1.5 cm clear each end and 0.8 cm above and below the bar.
     const bar = [tcx - 0.4294, tcx + 0.4294, 0.7180, 0.7770], slot = SB ? [bar[0] - 0.015, bar[1] + 0.015, bar[2] - 0.008, bar[3] + 0.008, 0.01] : null;
-    slab(-1.72, edge, D0, tall.map(([x0, x1]) => [x0, x1, 0.42, 2.2, 0.13]));
+    slab(-1.72, edge, D0, tall.map(([x0, x1]) => [x0, x1, 0.42, 2.2, TR]));
     slab(edge, 1.72, D1, [low, ...(open ? [open] : []), ...(slot ? [slot] : [])]);
-    // A diagonal cut instead of a square step between the run and the TV box: 0.10 m out over 0.2709 m (Main), else 0.08 over 0.2.
-    const splay = KC ? 0.2709 : 0.2, L = Math.hypot(splay, D1 - D0), a = Math.atan2(D1 - D0, splay);
+    // A straight diagonal cut instead of a square step between the run and the TV box: 0.10 m out over 0.4465 m (Main), else 0.08 over 0.2.
+    const splay = KC ? 0.4465 : 0.2, L = Math.hypot(splay, D1 - D0), a = Math.atan2(D1 - D0, splay);
     const wedge = new THREE.Shape([new THREE.Vector2(edge - splay, -D0), new THREE.Vector2(edge, -D0), new THREE.Vector2(edge, -D1)]);
     const wedgeGeo = new THREE.ExtrudeGeometry(wedge, { depth: H, bevelEnabled: false });
     wedgeGeo.rotateX(-Math.PI / 2);  // shape v = -z, extruded up the wall
@@ -1937,7 +1939,7 @@ export function furnish(scene, M, mat, version = "main") {
       q.box(low[0] + 0.1, low[1] - 0.1, 0.665, 0.675, 0.05, D1 - 0.03, mat.ledStrip);
     }, { src: "low", x: [0, 1] });
     tall.forEach(([x0, x1], k) => p.label(k ? "north tall niche" : "south tall niche", q => {
-      lined(q, x0, x1, 0.42, 2.2, 0.13, D0);
+      lined(q, x0, x1, 0.42, 2.2, TR, D0);
       for (const y of [0.86, 1.3, 1.74]) {
         q.box(x0 + 0.015, x1 - 0.015, y, y + 0.025, 0.01, D0, honeyOak);
         q.box(x0 + 0.03, x1 - 0.03, y - 0.012, y, 0.04, D0 - 0.03, mat.ledStrip);
@@ -2086,7 +2088,8 @@ export function furnish(scene, M, mat, version = "main") {
     const S = -1.213, N = 1.263;  // plan y 6.787, 9.263 (Main 29 Nov 2026: hall 7.22, buffet wall -> 2.504, sideboard shorter; was N 1.477)
     const Cut = S + 0.70;         // -0.513 → plan y 7.487
     const Bs = S + 0.10;          // -1.113 → plan y 6.887 (south end of the 60 cm flat)
-    const niche = BK ? [-0.993, -0.653, 0.42, 2.2, 0.13] : [-0.993, -0.653, 0.42, 2.2, 0.13], deep = 0.25;
+    // Niche 34 centred in the 70 block (Karim 2 Dec 2026): 18 / 34 / 18, y 6.967-7.307, 25 deep.
+    const niche = BK ? [-1.033, -0.693, 0.42, 2.2, 0.13] : [-1.033, -0.693, 0.42, 2.2, 0.13], deep = 0.25;
     const dn = (niche[0] + niche[1]) / 2 + 0.6785;
     const face = new THREE.Shape([new THREE.Vector2(Bs, 0), new THREE.Vector2(Cut, 0), new THREE.Vector2(Cut, H), new THREE.Vector2(Bs, H)]);
     face.holes.push(roundRect(new THREE.Path(), ...niche));
@@ -2135,7 +2138,9 @@ export function furnish(scene, M, mat, version = "main") {
   // Main (10 Nov 2026): mirror + AC centred on the wall from the niche-mass cut (y 7.487) to the north
   // wall (y 9.5045), centre y 8.49575 (moved 20.13 cm south from the old panel centre 8.697).
   // 1.05 W x 0.30 H x 0.23 D, top 2.42, underside 0.12 over the mirror top (2.00) and 0.18 under the ceiling.
-  if (version === "kareems-changes") ac(14.972, 8.38875, "E", 2.42, 1.05, 0.3, 0.23, true);  // 29 Nov 2026: centred cut (7.487) to the straightened north wall (9.2905, hall 7.22)
+  // Main (Karim 2 Dec 2026): Carrier 3 HP indoor unit, 108.2 W x 33.8 H x 22.5 D, centred over the sideboard and mirror,
+  // underside 2.112, top 2.45, 15 cm under the 2.60 ceiling.
+  if (version === "kareems-changes") ac(14.972, 8.38875, "E", 2.45, 1.082, 0.338, 0.225, true);  // centred cut (7.487) to the straightened north wall (9.2905, hall 7.22)
   else if (version === "karims-version") ac(14.972, 8.697, "E", 2.42, 1.05, 0.3, 0.23, true);
   else if (NCAC) ac(14.852, 8.79, "E", 2.42, 1.05, 0.3, 0.23, true);
   item(20.474, 9.286, "S", p => {  // Main 29 Nov 2026: on the straightened north wall (y 9.2905), east of the restored column. coffee corner (DWG 0.60 deep; 0.66 here for the flip desk), column to wall: walnut base, marble top, lit shelves
@@ -2279,8 +2284,9 @@ export function furnish(scene, M, mat, version = "main") {
     for (let y = b0 + 0.045; y < b1 - 0.04; y += 0.05) p.box(-w + 0.025, w - 0.025, y, y + 0.03, D - 0.04, D - 0.005, mat.limewash).rotation.x = -0.5;
   });
   // L built-in seat on the east and south parapets (Main, 31 Oct 2026, Karim; DWG 2furni L): from the parapet face a
-  // planter soil strip (not on the parapet top), a 0.10 masonry back rising 0.50 above the seat (top 0.95), then
-  // a 0.60 seat: hollow storage under hinged teak lids (top 0.40, 5 cm cushion to 0.45).
+  // 0.28 brick planter (top 0.61, pots on it; not on the parapet top), a 0.10 masonry back rising 0.50 above the seat
+  // (top 0.95), then a 0.80 seat (Karim 2 Dec 2026, was 0.60): hollow storage under lift-up teak lids (top 0.40, 5 cm
+  // cushion to 0.45).
   // Planter 0.28 (Karim 15 Nov 2026, was 0.20): wide enough that the back's seat face lines up with the east pier's
   // face (x 24.7634, 0.38 from the parapet), so the east leg runs on to the pier (y 5.5, was 5.443) and the pier closes
   // the planter: no return, no step. 0.98 from the parapet in all; the seat moved 8 cm out on both legs. The south leg
@@ -2315,17 +2321,21 @@ export function furnish(scene, M, mat, version = "main") {
   };
   {
     const PX = 25.143, PY = 1.78, WX = 21.4723, EY = 5.5;                       // parapet faces, house wall, pier face (DWG)
-    const PIER = 24.7634, PW = 0.25;  // Main 29 Nov 2026 (engineer): planter 0.25 (was PX - 0.1 - PIER = 0.2796); the seat moves 3 cm toward the parapets, depth unchanged
+    // Main (Karim 2 Dec 2026): 1.18 from the parapet = planter 0.28 + back 0.10 + seat 0.80. The planter is solid brick to
+    // 0.61 with the plant pots on it (0.61-0.95, the parapet 1.10); the back's seat face is on the east pier face again.
+    const PIER = 24.7634, PW = 0.28, SD = 0.80, PLT = 0.61;
     const p1x = PX - PW, p1y = PY + PW, b1x = p1x - 0.1, b1y = p1y + 0.1;        // planter strip, back wall (Main: b1x = PIER + 0.03)
-    const s1x = b1x - 0.6, s1y = b1y + 0.6;                                      // seat front
+    const s1x = b1x - SD, s1y = b1y + SD;                                        // seat front
     const IX = 23.3, IY = 3.0, SEAT = 0.36, LID = 0.04, CUSH = 0.05, BACK = 0.95;
     const CL = 0.02, RC = 0.06, FW = 0.12;  // WPC cladding, the toe recess (6 deep, 6 high), front wall depth (brick + WPC)
     item(IX, IY, "S", p => {
       // a plan rectangle [X0, X1] x [Y0, Y1] from height y0 to y1 (this item faces S: local x = plan x, z = -plan y)
       const pb = (q, X0, X1, Y0, Y1, y0, y1, m, r = 0) => q.box(X0 - IX, X1 - IX, y0, y1, IY - Y1, IY - Y0, m, r);
-      // planter: soil strip 0.28 against the parapets, run on to the house wall and the east pier (they close its ends)
-      pb(p, WX, PX, PY, p1y, 0.52, 0.88, mat.darkTop);
-      pb(p, p1x, PX, p1y, EY, 0.52, 0.88, mat.darkTop);
+      // planter: brick 0.28 against the parapets to 0.61, run on to the house wall and the east pier (they close its ends)
+      pb(p, WX, PX, PY, p1y, 0, PLT - 0.02, mat.render);
+      pb(p, p1x, PX, p1y, EY, 0, PLT - 0.02, mat.render);
+      pb(p, WX, PX, PY, p1y, PLT - 0.02, PLT, mat.darkTop);
+      pb(p, p1x, PX, p1y, EY, PLT - 0.02, PLT, mat.darkTop);
       // masonry back, rendered, with a stone coping
       pb(p, WX, p1x, p1y, b1y, 0, BACK - 0.02, mat.render);
       pb(p, b1x, p1x, b1y, EY, 0, BACK - 0.02, mat.render);
@@ -2362,9 +2372,9 @@ export function furnish(scene, M, mat, version = "main") {
         // b: on the hinge line at the back wall face, its -z pointing to the seat front; h: the leaf, turning about x
         if (south) b.position.set(WX + (k + 0.5) * sx - IX, SEAT, IY - b1y);
         else { b.position.set(b1x - IX, SEAT, IY - (s1y + (k + 0.5) * sy)); b.rotation.y = Math.PI / 2; }
-        q.box(-w, w, 0, LID, -0.6, -0.004, mat.walnut, 0.005);                                  // teak lid, 0.60 to the lip
-        q.box(-w + 0.02, w - 0.02, LID, LID + CUSH, -0.58, -0.03, mat.boucle, 0.025);           // seat cushion
-        const ax = b.position.x - (south ? 0 : 0.3), az = b.position.z + (south ? 0.3 : 0) * -1;
+        q.box(-w, w, 0, LID, -SD, -0.004, mat.walnut, 0.005);                                   // teak lid, 0.80 to the lip
+        q.box(-w + 0.02, w - 0.02, LID, LID + CUSH, -SD + 0.02, -0.03, mat.boucle, 0.025);           // seat cushion
+        const ax = b.position.x - (south ? 0 : SD / 2), az = b.position.z + (south ? SD / 2 : 0) * -1;
         c.userData.openable = { id: `terrace-seat-${south ? "s" : "e"}${k + 1}`, label: "Seat storage", leaves: [{ obj: h, axis: "x", open: 78 * Math.PI / 180 }],
           anchor: new THREE.Vector3(ax, SEAT + 0.12, az), reach: 1.8, duration: 0.7 };
       };
@@ -2379,15 +2389,15 @@ export function furnish(scene, M, mat, version = "main") {
     });
     floorGlow(WX, s1x, s1y - RC, s1y + 0.35, "S");                                 // the LED's wash on the deck
     floorGlow(s1x - 0.35, s1x + RC, s1y, EY, "E");
-    // planting in the soil strip (not on the parapet top): grasses along both legs, a taller one at the west end
-    // (plants on the parapet side of the 0.28 bed, the spike lights in front of them on the seat side)
-    for (let x = 21.75; x < PX - 0.1; x += 0.45) plant(x, PY + 0.11, 0.6, 0.06, 0.86);
-    for (let y = p1y + 0.3; y < EY - 0.2; y += 0.45) plant(PX - 0.11, y, 0.6, 0.06, 0.86);
-    plant(21.62, PY + 0.11, 1.3, 0.07, 0.86);
+    // pots on the planter top (not on the parapet top): grasses along both legs, a taller one at the west end
+    // (pots on the parapet side of the 0.28 planter, the spike lights in front of them on the seat side)
+    for (let x = 21.75; x < PX - 0.1; x += 0.45) plant(x, PY + 0.11, 0.6, 0.08, PLT);
+    for (let y = p1y + 0.3; y < EY - 0.2; y += 0.45) plant(PX - 0.11, y, 0.6, 0.08, PLT);
+    plant(21.62, PY + 0.11, 1.3, 0.09, PLT);
     // Plant spike lights (dad's review, Karim 11 Nov 2026): low-voltage uplights staked in the soil strip, washing the
     // plants and parapet: the spotlights above the L-seat, hard-wired from the lighting outlet at the planter corner
     // (Karim 12 Nov 2026: no socket any more; terrace plate, key 3).
-    const SOIL = 0.88;
+    const SOIL = PLT;
     const LS = p1y - 0.07, LE = p1x + 0.07;                                         // light line, 7 cm off the back
     for (const [x, y] of [[22.2, LS], [23.15, LS], [24.1, LS], [LE, LS], [LE, 2.95], [LE, 3.95], [LE, 4.95]])
       named(item(x, y, "S", q => {

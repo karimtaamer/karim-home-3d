@@ -422,6 +422,18 @@ build_electrical_final_electrical.py` (reads that base and Main's layer, applies
 the ones the comments add or change have `status: "requested"` (badge "Requested"), `item`, and `from_main` (copied from
 Main) or `changed` (his point, what changed); answers to the PDF's open questions also have `assumption: true`.
 
+**Main's electrical (3 Dec 2026)** is the site engineer's plan, no longer the designer's: `python3
+build_electrical_light_power_plan.py --main` writes `electrical-kareems-changes.json` from the same engineer data
+(`light_power_plan_points.py`, his sheets to the 1 Dec 2026 re-issue) placed on Main's walls (`model-kareems-changes.js`;
+a point he drew inside a wall that is thicker in Main, e.g. the dining north wall, is first brought out to Main's room-side
+face), then `main_electrical_points.py`: R02_CHANGE brings it to his 2 Dec 2026 R02 sheets (Power Plan S07 R02, Switches
+Plan S09 R02; the Power Plan is followed where the two still disagree, Switches-only points such as the guest WC /
+corridor sensors and the divider curtain box are kept; lighting stays his 1 Dec Lighting Plan), and KARIM_DROP /
+KARIM_CHANGE apply Karim's comments (3 Dec 2026: no shutter switch by the living-room door, the shutter is on the south
+wall; the entrance console socket double at 60 above the seat, `status: "requested"`). `build_electrical.py` (the old
+designer layer) is retired and refuses to run without `--overwrite-main`. Note `build_electrical_final_electrical.py` reads
+Main's layer for its `from_main` copies: don't rerun it without checking.
+
 **Site measurements** (`sitemeasure.js`, New As-built only: the 📏 button, or `?v=new-asbuilt&measure`). Its own
 full-screen plan: tap a wall and type what the tape says (cm), with an optional note. `segmentWalls()` walks every room's
 floor outline in the model and looks 2-7 cm behind each face for a wall or an opening polygon, so the faces split at

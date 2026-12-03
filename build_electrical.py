@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Main's electrical, lighting and low-current points -> electrical-kareems-changes.json (Main only).
+"""Main's electrical, lighting and low-current points -> electrical-kareems-changes.json (Main only), until 3 Dec 2026.
 
-    python3 build_electrical.py            # writes electrical-kareems-changes.json; prints counts by type
+RETIRED for Main on 3 Dec 2026: Main's electrical is now the site engineer's plan (Power / Switches Plan R02) plus
+Karim's comments, built by `python3 build_electrical_light_power_plan.py --main`. This designer-based build is kept
+for reference; it only writes when asked explicitly (it would replace the engineer's layer):
+
+    python3 build_electrical.py --overwrite-main   # writes electrical-kareems-changes.json; prints counts by type
 
 Source: the designer's "Furniture plan" + "Upper lighting with furniture" (Lotus apartment, 1st issue 20-08-2026), applied
 to Main's layout as it is (no wall, room or furniture moves). Each point is given a rough spot inside its room and the wall
@@ -14,9 +18,14 @@ Heights are the plan's (cm from the slab) unless the point is adapted to Main's 
   existing - already modelled in furnish-kareems-changes.js; listed so it gets a label (no new 3D part)
 index.html (electrical.js) builds the 3D parts and labels from the JSON; drawing.js draws the 2D layer.
 """
-import json, math, subprocess
+import json, math, subprocess, sys
 from collections import Counter
 from pathlib import Path
+
+if "--overwrite-main" not in sys.argv:
+    raise SystemExit("build_electrical.py is retired for Main (3 Dec 2026): Main's electrical is the engineer's, "
+                     "built by `python3 build_electrical_light_power_plan.py --main`. Pass --overwrite-main to "
+                     "replace it with the old designer layer anyway.")
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "electrical-kareems-changes.json"

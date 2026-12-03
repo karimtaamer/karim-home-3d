@@ -27,8 +27,13 @@ sys.path.insert(0, str(ROOT))
 from light_power_plan_points import (POINTS, REG, SHEET_M, SHEET_DPI, R01_DROP, R01_CHANGE, R01_ADD,  # noqa: E402
                                      CODES, CIRCUIT, MOTOR, NO_CODE, PLATES, DEC_DROP, DEC_CHANGE, DEC_ADD)
 
-OUT = ROOT / "electrical-light-power-plan.json"
-M = json.loads(subprocess.run(["node", "-e", 'global.window={};require("./model-light-power-plan.js");'
+MAIN = "--main" in sys.argv  # Main (kareems-changes): the engineer's layer at R02 + Karim's comments, on Main's walls
+# Main: points whose registered spot falls inside a thicker wall of Main's but whose dimensions already land right from
+# there (main_electrical_points.py)
+MAIN_KEEP = __import__("main_electrical_points").INSIDE_WALL_KEEP if MAIN else set()
+OUT = ROOT / ("electrical-kareems-changes.json" if MAIN else "electrical-light-power-plan.json")
+MODEL = "model-kareems-changes.js" if MAIN else "model-light-power-plan.js"
+M = json.loads(subprocess.run(["node", "-e", f'global.window={{}};require("./{MODEL}");'
                                'process.stdout.write(JSON.stringify(window.MODEL))'], cwd=ROOT,
                               capture_output=True, text=True, check=True).stdout)
 CEIL = M["ceiling"]
@@ -69,14 +74,27 @@ def face(x, y, wall, proud=0.003):
     return round(x + dx * (t - proud), 4), round(y + dy * (t - proud), 4), t
 
 
-def dimmed(x, y, r, log):
-    """Apply the engineer's written dimensions r = [(wall, metres[, '@x..' / '@y..'])] from Main's faces."""
+def inside_wall(x, y):
+    """(x, y) inside one of Main's wall solids (outer ring, not in a hole)"""
+    def inring(ring):
+        c = False
+        for i in range(len(ring)):
+            (ax, ay), (bx, by) = ring[i - 1], ring[i]
+            if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
+                c = not c
+        return c
+    return any(inring(w["outer"]) and not any(inring(h) for h in w.get("holes", [])) for w in M["walls"])
+
+
+def dimmed(x, y, r, log, shift=(0, 0)):
+    """Apply the engineer's written dimensions r = [(wall, metres[, '@x..' / '@y..'])] from Main's faces.
+    shift: how far the point was brought out of a thicker wall of Main's (the '@' lines move with it)."""
     for spec in r:
         wall, d = spec[0], spec[1]
         ox, oy = x, y
         if len(spec) > 2:
             k, v = spec[2][1], float(spec[2][2:])
-            ox, oy = (v, y) if k == "x" else (x, v)
+            ox, oy = (v + shift[0], y) if k == "x" else (x, v + shift[1])
         t = hit(ox, oy, wall)
         if t is None:
             raise SystemExit(f"dimension: no wall {wall} of ({ox}, {oy})")
@@ -117,8 +135,20 @@ for e in POINTS + R01_ADD + DEC_ADD:
     for (rx, ry) in regs:
         pdf = sheet_pt(e["src"][0], rx, ry)
         log = []
+        shift = (0, 0)
+        if MAIN and e.get("wall") and inside_wall(cx, cy) and (e.get("id") or f"{t}-{count[t] + 1}") not in MAIN_KEEP:
+            # Main's wall is thicker here (e.g. the dining north wall's build-out): his point falls inside it, so bring it
+            # out to Main's face on the room side first; his dimensions and the snap then run from there
+            w0 = e["wall"].partition("@")[0]
+            tin = hit(cx, cy, OPP[w0])
+            if tin is not None:
+                dx, dy = DIRS[OPP[w0]]
+                ox, oy = dx * (tin + 0.01), dy * (tin + 0.01)
+                cx, cy, rx, ry = cx + ox, cy + oy, rx + ox, ry + oy
+                shift = (ox, oy)
+                log.append(f"inside Main's wall: moved {tin + 0.01:.3f} m {OPP[w0]}")
         # the dimension fixes the cluster's (pair's) centre; each spot keeps its offset from it
-        x, y = dimmed(cx, cy, e.get("r") or [], log)
+        x, y = dimmed(cx, cy, e.get("r") or [], log, shift)
         x, y = x + (rx - cx), y + (ry - cy)
         facing, snap = None, 0
         if e.get("wall"):
@@ -202,6 +232,10 @@ for pid, ch in DEC_CHANGE.items():
             fx, fy, snap = rx, ry, 0
         else:
             wall = ch.get("wall") or OPP[d["facing"]]
+            if MAIN and inside_wall(rx, ry):  # inside a thicker wall of Main's: out to its room-side face first
+                tin = hit(rx, ry, OPP[wall])
+                if tin is not None:
+                    rx, ry = rx + DIRS[OPP[wall]][0] * (tin + 0.01), ry + DIRS[OPP[wall]][1] * (tin + 0.01)
             fx, fy, snap = face(rx, ry, wall)
             d["facing"] = OPP[wall]
         d["x"], d["y"] = fx, fy
@@ -267,6 +301,30 @@ for d in P:
 for d in P:
     assert "stack" not in d
 
+if MAIN:  # 2 Dec 2026 R02 sheets, then Karim's 3 Dec 2026 comments (main_electrical_points.py)
+    from main_electrical_points import R02_DROP, R02_CHANGE, KARIM_DROP, KARIM_CHANGE
+    P = [d for d in P if d["id"] not in R02_DROP and d["id"] not in KARIM_DROP]
+    byid = {d["id"]: d for d in P}
+    for table, tag in ((R02_CHANGE, "r02"), (KARIM_CHANGE, "karim")):
+        for pid, ch in table.items():
+            d = byid[pid]
+            for k, v in ch.items():
+                if k == "at":
+                    d["x"], d["y"], d["facing"] = byid[v]["x"], byid[v]["y"], byid[v]["facing"]
+                elif k == "label_sub":
+                    assert v[0] in d["label"], (pid, d["label"])
+                    d["label"] = d["label"].replace(*v)
+                elif k == "note_sub":
+                    assert v[0] in d.get("note", ""), (pid, d.get("note"))
+                    d["note"] = d["note"].replace(*v)
+                elif k == "r02":
+                    d["note"] = "; ".join(filter(None, [d.get("note"), f"2 Dec 2026 R02 sheets: {v}"]))
+                elif k == "karim":
+                    d["note"] = "; ".join(filter(None, [d.get("note"), f"Karim, 3 Dec 2026: {v}"]))
+                    d["status"] = "requested"
+                else:
+                    d[k] = v
+
 legend = {
     "spot": "Ceiling spot (engineer's single spot)", "wpspot": "Waterproof ceiling spot", "pendant": "Pendant outlet (دلايات)",
     "walllight": "Wall-light outlet", "ledfeed": "Wall LED outlet", "curtainled": "Curtain-box LED + socket outlet",
@@ -279,9 +337,14 @@ legend = {
     "hdmi": "HDMI cable outlet", "lcp": "Low-current panel (L.C)", "db": "Distribution board (DB)",
 }
 OUT.write_text(json.dumps({
-    "version": "light-power-plan",
-    "source": "Site engineer's drawings only (Level Up Construction Innovations, Nov 2026): Power Plan S07 R01, Lighting Plan "
-              "S08 R01, Switches Plan S09 R01 (sheets re-issued 1 Dec 2026)",    "built_by": "build_electrical_light_power_plan.py (edit light_power_plan_points.py, then rerun)",
+    "version": "kareems-changes" if MAIN else "light-power-plan",
+    "source": ("Site engineer's drawings (Level Up Construction Innovations): Power Plan S07 R02 and Switches Plan S09 R02 "
+               "(2 Dec 2026), Lighting Plan S08 R01 (1 Dec 2026), on Main's walls, plus Karim's comments of 3 Dec 2026"
+               if MAIN else
+               "Site engineer's drawings only (Level Up Construction Innovations, Nov 2026): Power Plan S07 R01, Lighting Plan "
+               "S08 R01, Switches Plan S09 R01 (sheets re-issued 1 Dec 2026)"),
+    "built_by": ("build_electrical_light_power_plan.py --main (edit light_power_plan_points.py / main_electrical_points.py, then rerun)"
+                 if MAIN else "build_electrical_light_power_plan.py (edit light_power_plan_points.py, then rerun)"),
     "heights": "metres; his boxed heights and H.L= notes (cm), as written",
     "lighting": "fixtures",
     "legend": legend, "points": P, "lines": [],

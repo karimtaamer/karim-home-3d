@@ -1,5 +1,5 @@
-// Electrical, lighting and low-current points (electrical-<version>.json, written by build_electrical.py for Main and
-// build_electrical_light_power_plan.py for the Engineer Electrical Plan, build_electrical_final_electrical.py for Final
+// Electrical, lighting and low-current points (electrical-<version>.json, written by build_electrical_light_power_plan.py
+// --main for Main (until 3 Dec 2026 build_electrical.py) and build_electrical_light_power_plan.py for the Engineer Electrical Plan, build_electrical_final_electrical.py for Final
 // Electrical). One file drives both views:
 //   3D (index.html): buildElectrical() adds a faceplate / fitting for each point (ceiling spots and fans go in the
 //      furniture's ceilingBits, so they show with the ceilings), and createElectricalUI() names whatever the pointer is

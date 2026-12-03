@@ -1884,12 +1884,13 @@ export function furnish(scene, M, mat, version = "main") {
     // North end (local x 1.72) meets the reception column at plan y 5.3914 — keep that edge flat/flush.
     const KC = ["kareems-changes", "karims-version"].includes(version);
     // Kareem's: the TV box face is flush with the reception column's face as the DXF and survey draw it (plan x
-    // 17.542, DWG 207.9471), one continuous surface. Main (Karim, 2 Dec 2026): TV box 0.28 and the recessed run 0.18
-    // off the DWG back line (x 17.2622), so the run front is x 17.4422, 0.10 behind the box. The run is 0.80 from the
+    // 17.542, DWG 207.9471), one continuous surface. Main (Karim, 3 Dec 2026, v8: the engineer draws the column 32
+    // deep): TV box 0.32 and the recessed run 0.18 off the DWG back line (x 17.2622), so the run front is x 17.4422,
+    // 0.14 behind the box (the box face is x 17.5822, 4 cm proud of the model's 0.28 column). The run is 0.80 from the
     // south wall face (plan y 2.0705, local -1.5995) to -0.7995: 10 / 25 niche / 10 / 25 niche / 10. The box is 2.073
     // from the column seam (edge local -0.353, plan y 3.317): TV 167.3 with 20 each side. A straight diagonal cut joins
     // them over the 0.4465 between (the DWG wall is 3.321, so the diagonal takes the 2.95 cm over the 3.29 design).
-    const H = M.ceiling, edge = KC ? -0.353 : -0.46, D0 = KC ? 0.1922 : 0.28, D1 = KC ? 0.2922 : 0.36;  // run depth, TV box depth
+    const H = M.ceiling, edge = KC ? -0.353 : -0.46, D0 = KC ? 0.1922 : 0.28, D1 = KC ? 0.3322 : 0.36;  // run depth, TV box depth
     const dz0 = D0 - 0.28, dz1 = D1 - 0.36;  // shelf styling keeps its distance from the fronts
     // Kareem's: Hisense 75Q7N, 167.3 x 96 x 7.9 cm, in a flat rectangular opening centred over the niche (render).
     const TW = KC ? 1.673 : 1.50, TH = KC ? 0.96 : 0.85, TD = KC ? 0.079 : 0.03;
@@ -1927,7 +1928,7 @@ export function furnish(scene, M, mat, version = "main") {
     const bar = [tcx - 0.4294, tcx + 0.4294, 0.7180, 0.7770], slot = SB ? [bar[0] - 0.015, bar[1] + 0.015, bar[2] - 0.008, bar[3] + 0.008, 0.01] : null;
     slab(-1.72, edge, D0, tall.map(([x0, x1]) => [x0, x1, 0.42, 2.2, TR]));
     slab(edge, 1.72, D1, [low, ...(open ? [open] : []), ...(slot ? [slot] : [])]);
-    // A straight diagonal cut instead of a square step between the run and the TV box: 0.10 m out over 0.4465 m (Main), else 0.08 over 0.2.
+    // A straight diagonal cut instead of a square step between the run and the TV box: 0.14 m out over 0.4465 m (Main), else 0.08 over 0.2.
     const splay = KC ? 0.4465 : 0.2, L = Math.hypot(splay, D1 - D0), a = Math.atan2(D1 - D0, splay);
     const wedge = new THREE.Shape([new THREE.Vector2(edge - splay, -D0), new THREE.Vector2(edge, -D0), new THREE.Vector2(edge, -D1)]);
     const wedgeGeo = new THREE.ExtrudeGeometry(wedge, { depth: H, bevelEnabled: false });

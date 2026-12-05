@@ -8,6 +8,7 @@
 // those steps, and the cost line adds up the whole run.
 
 import { egp } from "./inspiration.js";  // USD → EGP, shared with the photo edits
+import { EDIT_AI } from "./config.js";
 
 const API = "api/edit-ai";
 const MAX_SIDE = 1280, REF_SIDE = 1024, MAX_REFS = 4;
@@ -41,6 +42,7 @@ export const own = (version, p) => (["furnish.js", "materials.js"].includes(p) ?
 export async function liveFiles(version) {
   const live = { map: {}, sha: {}, api: false, ready: false, rev: null, summary: null, undo: false, broken: [], version };
   live.url = p => live.map[own(version, p)] || own(version, p);
+  if (!EDIT_AI) return live;  // switched off here (config.js): the deployed files from git, and no call
   try {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), 5000);

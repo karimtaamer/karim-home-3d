@@ -1,35 +1,22 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
+  "redirects": [
     {
       "source": "/renders/:path*",
-      "destination": "https://ezauif7vtmi92gwt.public.blob.vercel-storage.com/renders/:path*"
-    },
-    {
-      "source": "/edit-ai-live/:path*",
-      "destination": "https://ezauif7vtmi92gwt.public.blob.vercel-storage.com/edit-ai-live/:path*"
-    },
+      "destination": "https://karim-home-3d.pages.dev/renders/:path*",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
     {
       "source": "/api/photospot/:action",
       "destination": "/api/photospot?action=:action"
-    },
-    {
-      "source": "/api/edit-ai/:action",
-      "destination": "/api/edit-ai?action=:action"
     }
   ],
   "functions": {
     "api/photospot.py": {
       "maxDuration": 300,
       "excludeFiles": "{models,textures,notes,dist,renders,dwg}/**"
-    },
-    "api/edit-ai.py": {
-      "maxDuration": 300,
-      "excludeFiles": "{models,textures,notes,dist,renders,docs/pdf}/**"
-    },
-    "api/measurements.py": {
-      "maxDuration": 30,
-      "excludeFiles": "{models,textures,notes,dist,renders,dwg,docs}/**"
     }
   }
 }

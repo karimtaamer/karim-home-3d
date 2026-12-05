@@ -6,8 +6,16 @@ dist/
 renders/
 .env*
 .vercel
-publish_renders.sh
+publish_renders.py
+# Edit AI and Site measurements are off on the live site (5 Dec 2026): their servers run only locally.
+edit_ai.py
+edit_ai_dxf.py
+edit_ai_pull.py
+move_tool.py
+site_measurements.py
+tests/
 __pycache__/
 dwgtool.py
 suite_merge.py
 site-measurements/
+cloudflare/

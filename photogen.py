@@ -43,15 +43,16 @@ saved where approved spots go, and deletable like them). A new spot with no name
 in frame is named from its first attempt by a cheap vision model (name, OPENAI_NAME_MODEL, default gpt-4.1-nano).
 
 On Vercel api/photospot.py runs these same endpoints. There renders/ can't be written, so drafts, approved
-images and their spots go to Vercel Blob (photogen_blob.py, on when BLOB_READ_WRITE_TOKEN is set) under the
-same paths; an approved spot is kept as renders/ai-spots/<spots file>/<id>.json and the page adds those to
-the spots file it loads. publish_renders.sh puts the renders, their reference copies and the board there.
+images and their spots go to the Cloudflare R2 bucket karim-3d-renders (r2_store.py, on when R2_ACCESS_KEY_ID and
+R2_SECRET_ACCESS_KEY are set) under the same paths; an approved spot is kept as renders/ai-spots/<spots file>/<id>.json
+and the page adds those to the spots file it loads. The page loads the pictures from the Cloudflare Pages worker that
+serves the bucket (media.js). publish_renders.py puts the renders, their reference copies and the board there.
 """
 import base64, hashlib, hmac, json, os, re, secrets, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 
-import photogen_blob
+import r2_store
 
 ROOT = Path(__file__).resolve().parent
 RENDERS = ROOT / "renders"
@@ -85,8 +86,8 @@ DRAFT_ID = re.compile(r"^d\d+-[0-9a-f]{6}$")
 # 4.5 MB of request body, so the data URL has to fit in that; the type is told by the file's first bytes, not its name.
 MAX_UPLOAD_BODY, MAX_UPLOAD_BYTES, MAX_CAPTION = 4_500_000, 3_300_000, 80
 UPLOAD_MAGIC = [(b"\xff\xd8\xff", "image/jpeg", "jpg"), (b"\x89PNG\r\n\x1a\n", "image/png", "png")]
-BLOB = bool(photogen_blob.token())  # on Vercel: renders/ lives in Vercel Blob
-CACHE = Path(tempfile.gettempdir()) / "photogen"  # Blob copies of references and the board, per instance
+R2 = r2_store.configured()  # on Vercel: renders/ lives in Cloudflare R2
+CACHE = Path(tempfile.gettempdir()) / "photogen"  # R2 copies of references and the board, per instance
 
 # The design language, written from the designer's renders: one block for the whole flat, one per room.
 BRIEF = ROOT / "photogen-brief.json"
@@ -111,24 +112,24 @@ or opening the photo shows only what {img} shows there."""
 
 
 def save(path, data, mime):
-    """Write path (relative to this folder, under renders/) on disk, or in Blob on Vercel."""
-    if BLOB:
-        photogen_blob.put(path, data, mime)
+    """Write path (relative to this folder, under renders/) on disk, or in R2 on Vercel."""
+    if R2:
+        r2_store.put(path, data, mime)
     else:
         (ROOT / path).parent.mkdir(parents=True, exist_ok=True)
         (ROOT / path).write_bytes(data)
 
 
 def load(path):
-    return photogen_blob.get(path) if BLOB else (ROOT / path).read_bytes()
+    return r2_store.get(path) if R2 else (ROOT / path).read_bytes()
 
 
 def fetched(path):
-    """A file publish_renders.sh put in Blob, as a local Path (cached for the instance), or None if it isn't there."""
+    """A file publish_renders.py put in R2, as a local Path (cached for the instance), or None if it isn't there."""
     out = CACHE / path
     if not out.exists():
         try:
-            data = photogen_blob.get(path)
+            data = r2_store.get(path)
         except urllib.error.HTTPError:
             return None
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -136,13 +137,13 @@ def fetched(path):
     return out
 
 
-def blob_spots(name):
+def stored_spots(name):
     """The spots approved on Vercel for a spots file (and, for a plan version, the file it extends), less the deleted."""
-    if not BLOB:
+    if not R2:
         return []  # on disk they are in the file itself
     data = read(name)
-    base = [] if isinstance(data, list) else [s for s in blob_spots(data["extends"]) if s["room"] not in data.get("replaces", [])]
-    own = [json.loads(photogen_blob.get(p)) for p in sorted(photogen_blob.names(f"renders/ai-spots/{name}/"))]
+    base = [] if isinstance(data, list) else [s for s in stored_spots(data["extends"]) if s["room"] not in data.get("replaces", [])]
+    own = [json.loads(r2_store.get(p)) for p in sorted(r2_store.names(f"renders/ai-spots/{name}/"))]
     gone = deleted(name)
     return [s for s in base + own if s["id"] not in gone]
 
@@ -150,14 +151,14 @@ def blob_spots(name):
 def deleted(name):
     """Ids deleted on Vercel from a spots file and the files it extends. Each leaves a marker, renders/ai-deleted/
     <file>/<id>.json, so a spot kept in git (which Vercel can't rewrite) stays hidden and its id is never reused."""
-    if not BLOB:
+    if not R2:
         return set()  # on disk a deleted spot leaves its file
-    return {Path(p).stem for f in chain(name) for p in photogen_blob.names(f"renders/ai-deleted/{f}/")}
+    return {Path(p).stem for f in chain(name) for p in r2_store.names(f"renders/ai-deleted/{f}/")}
 
 
 def live_spots(name):
     """The page's extra spots: those approved on Vercel, plus {id, deleted} for each deleted one it should drop."""
-    return blob_spots(name) + [{"id": i, "deleted": True} for i in sorted(deleted(name))]
+    return stored_spots(name) + [{"id": i, "deleted": True} for i in sorted(deleted(name))]
 
 
 def api_key():
@@ -225,7 +226,7 @@ def find(name, sid):
     """-> (spot, the file that holds it) for a spot the page shows in this spots file."""
     gone = deleted(name)
     for f in chain(name):
-        for s in own(f) + ([json.loads(photogen_blob.get(p)) for p in photogen_blob.names(f"renders/ai-spots/{f}/{sid}.json")] if BLOB else []):
+        for s in own(f) + ([json.loads(r2_store.get(p)) for p in r2_store.names(f"renders/ai-spots/{f}/{sid}.json")] if R2 else []):
             if s["id"] == sid and sid not in gone:
                 return s, f
     raise ValueError("no such render")
@@ -236,18 +237,18 @@ def elsewhere(photo, home):
     for f in ROOT.glob("spots*.json"):
         if f.name == home or not SPOTS_FILE.match(f.name):
             continue
-        if any(s.get("photo") == photo for s in spots(f.name) + blob_spots(f.name)):
+        if any(s.get("photo") == photo for s in spots(f.name) + stored_spots(f.name)):
             return True
     return False
 
 
 def next_id(prefix="ai"):
     """ai-NN (up-NN for an uploaded photo), numbered across every version's file, so images never share a name in
-    renders/ (nor, on Vercel, with a deleted one the Blob cache may still hold)."""
+    renders/ (nor, on Vercel, with a deleted one a cache may still hold)."""
     ids = {s["id"] for f in ROOT.glob("spots*.json") if SPOTS_FILE.match(f.name) for s in spots(f.name)}
     ids |= {"-".join(f.name.split("-")[:2]) for f in RENDERS.glob(f"{prefix}-*")} if RENDERS.is_dir() else set()
-    if BLOB:
-        ids |= {Path(p).stem for p in photogen_blob.names("renders/ai-spots/") + photogen_blob.names("renders/ai-deleted/")}
+    if R2:
+        ids |= {Path(p).stem for p in r2_store.names("renders/ai-spots/") + r2_store.names("renders/ai-deleted/")}
     n = 1 + max((int(i[len(prefix) + 1:]) for i in ids if re.fullmatch(rf"{prefix}-\d+", i)), default=0)
     return f"{prefix}-{n:02d}"
 
@@ -255,7 +256,7 @@ def next_id(prefix="ai"):
 def small(path):
     """A designer render shrunk to REF_PX JPEG (macOS sips) so uploads stay light; the original if that fails."""
     out = DRAFTS / "refs" / f"{path.stem}-{REF_PX}.jpg"
-    if BLOB:
+    if R2:
         return fetched(str(out.relative_to(ROOT))) or path
     if not out.exists():
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -275,7 +276,7 @@ def references(room, seen, name):
     (a bathroom's for a bathroom, a dry room's for a dry room: a bedroom edge seen from the en-suite sends no bedroom),
     up to MAX_REFS; then, only while there are fewer than SAME_ROOM, one each from rooms of the same sort (bathrooms
     for a bathroom, the terrace for the terrace, living spaces otherwise). All for colour and light only."""
-    have = [s for s in spots(name) if not s.get("ai") and not s.get("user") and (BLOB or (ROOT / s["photo"]).exists())]
+    have = [s for s in spots(name) if not s.get("ai") and not s.get("user") and (R2 or (ROOT / s["photo"]).exists())]
     refs = [s for s in have if s["room"] == room][:SAME_ROOM]
     out = lambda r: r == "TERRACE"
     seen = [STAND_IN.get(r, r) for r in seen]  # rooms with no render of their own borrow a neighbour's
@@ -296,16 +297,16 @@ def furniture(room, name):
     items = json.loads(BRIEF.read_text()).get("furniture", []) if BRIEF.exists() else []
     rooms = list(dict.fromkeys([room, STAND_IN.get(room, room)]))
     try:
-        later, gone = blob_spots(name), deleted(name)
+        later, gone = stored_spots(name), deleted(name)
     except Exception as e:  # without them the designer's renders still go
-        print(f"[photogen] no approved spots from Blob: {e}", flush=True)
+        print(f"[photogen] no approved spots from R2: {e}", flush=True)
         later, gone = [], set()
     have = {s["photo"]: s for s in spots(name) + later if s["id"] not in gone}  # every previous render of this plan version
     rank = lambda s: rooms.index(s["room"]) if s["room"] in rooms else len(rooms)
     shown = {}
     for f in items:
         p = "renders/" + f["render"]
-        if p in have and (f["room"] in rooms or set(f.get("rooms", [])) & set(rooms)) and (BLOB or (ROOT / p).exists()):
+        if p in have and (f["room"] in rooms or set(f.get("rooms", [])) & set(rooms)) and (R2 or (ROOT / p).exists()):
             shown.setdefault(p, []).append(f["where"])
     out = sorted(((have[p], w) for p, w in shown.items()), key=lambda x: (rank(x[0]), -len(x[1])))
     ai = [s for s in reversed(list(have.values())) if s.get("ai") and s["room"] in rooms]
@@ -313,9 +314,9 @@ def furniture(room, name):
 
 
 def picture(s):
-    """A render as sent: a designer render's 1024 px copy; an approved AI spot as it is (fetched from Blob on
+    """A render as sent: a designer render's 1024 px copy; an approved AI spot as it is (fetched from R2 on
     Vercel, where it has no reference copy). None if it can't be had."""
-    if (s.get("ai") or s.get("user")) and BLOB:
+    if (s.get("ai") or s.get("user")) and R2:
         return fetched(s["photo"])
     p = small(ROOT / s["photo"])
     return p if p.exists() else None
@@ -332,7 +333,7 @@ def board():
     if not sw:
         return None
     out = DRAFTS / "refs" / f"board-{hashlib.md5(json.dumps(sw, sort_keys=True).encode()).hexdigest()[:8]}.jpg"
-    if BLOB:  # built and uploaded by publish_renders.sh
+    if R2:  # built and uploaded by publish_renders.sh
         return fetched(str(out.relative_to(ROOT)))
     if out.exists():
         return out
@@ -773,7 +774,7 @@ def edit(images, text):
     req = urllib.request.Request("https://api.openai.com/v1/images/edits", data=body, method="POST",
                                  headers={"Authorization": f"Bearer {api_key()}", "Content-Type": ctype})
     try:
-        with urllib.request.urlopen(req, timeout=290 if BLOB else 600) as res:  # Vercel stops a call at 300 s
+        with urllib.request.urlopen(req, timeout=290 if R2 else 600) as res:  # Vercel stops a call at 300 s
             out = json.load(res)
             usage = out.get("usage")
             print(f"[photogen] {MODEL} usage {json.dumps(usage)} ≈ ${cost(usage)}", flush=True)
@@ -876,7 +877,7 @@ def revise(req):
     inspo = inspiration(req)
     marked = marked_of(req) if any(e["box"] for e in edits) else None
     first = s.get("of") or s["id"]
-    family = [x for x in spots(home) + blob_spots(home) if (x.get("of") or x["id"]) == first]
+    family = [x for x in spots(home) + stored_spots(home) if (x.get("of") or x["id"]) == first]
     src = picture(s)
     if not src:
         raise ValueError("the render's image can't be read")
@@ -908,7 +909,7 @@ def revise(req):
     save(photo, out, omime)
     spot = {"id": sid, "room": s["room"], "caption": s["caption"], **({"cam": s["cam"]} if s.get("cam") else {}),
             "photo": photo, "ai": True, "of": first, "version": version, "edit": instruction}
-    if BLOB:
+    if R2:
         save(f"renders/ai-spots/{home}/{sid}.json", json.dumps(spot, ensure_ascii=False).encode(), "application/json")
     else:
         add_spot(home, spot)
@@ -921,16 +922,16 @@ def revise(req):
 
 
 def delete(req):
-    """{spots, id} -> {deleted: id}: a render gone for good, its spot entry on disk or in Blob (where a marker also
+    """{spots, id} -> {deleted: id}: a render gone for good, its spot entry on disk or in R2 (where a marker also
     hides a spot kept in git). A generated render or an uploaded photo loses its image too; a designer render's image
     stays, as other spots and the furniture references may use it."""
     name = req.get("spots", "spots.json")
     s, home = find(name, req.get("id", ""))
     # Each version has its own spots (26 Oct 2026): deleting one there never takes an image another version still lists.
     made = (s.get("ai") or s.get("user")) and not elsewhere(s["photo"], home)
-    if BLOB:
+    if R2:
         save(f"renders/ai-deleted/{home}/{s['id']}.json", json.dumps(s, ensure_ascii=False).encode(), "application/json")
-        photogen_blob.delete(([s["photo"]] if made else []) + photogen_blob.names(f"renders/ai-spots/{home}/{s['id']}.json"))
+        r2_store.delete(([s["photo"]] if made else []) + r2_store.names(f"renders/ai-spots/{home}/{s['id']}.json"))
     else:
         write_spots(home, [x for x in own(home) if x["id"] != s["id"]])
         if made:
@@ -971,7 +972,7 @@ def approve(req):
     save(photo, load(f"renders/drafts/{req['draft']}.png"), "image/png")
     spot = {"id": sid, "room": req["room"], "caption": req["caption"], "cam": [round(c, 3) for c in req["cam"]],
             "photo": photo, "ai": True}
-    if BLOB:
+    if R2:
         save(f"renders/ai-spots/{name}/{sid}.json", json.dumps(spot, ensure_ascii=False).encode(), "application/json")
     else:
         add_spot(name, spot)
@@ -993,7 +994,7 @@ def known_rooms(name):
 def upload(req):
     """{spots, room, caption?, image: data URL} -> the new spot: the client's own photo, filed under a room of the
     plan version (no cam: it shows only under Renders), "user": true. Stored as an approved spot is: the image in
-    renders/, the entry in the spots file on disk, or renders/ai-spots/<spots file>/<id>.json in Blob on Vercel."""
+    renders/, the entry in the spots file on disk, or renders/ai-spots/<spots file>/<id>.json in R2 on Vercel."""
     name = req.get("spots", "spots.json")
     spots_path(name)
     room = " ".join(str(req.get("room", "")).split()).upper()
@@ -1019,7 +1020,7 @@ def upload(req):
     photo = f"renders/{sid}-{slug}.{kind[1]}"
     save(photo, data, kind[0])
     spot = {"id": sid, "room": room, "caption": caption, "photo": photo, "user": True}
-    if BLOB:
+    if R2:
         save(f"renders/ai-spots/{name}/{sid}.json", json.dumps(spot, ensure_ascii=False).encode(), "application/json")
     else:
         add_spot(name, spot)

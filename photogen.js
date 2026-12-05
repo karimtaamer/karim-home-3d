@@ -22,6 +22,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { framedWord, uniqueName, wordFor } from "./spotnames.js";
 import { MAX_INSPO, USD_EGP, egp, inspirationPicker } from "./inspiration.js";
 import { markEditor } from "./markedit.js";
+import { media } from "./config.js";
 
 const W = 1536, H = 1024;  // the 3:2 frame photogen.py asks for
 // The clay VIEW: matte light grey; glass a faint grey-blue at its own opacity; lamps and LED strips a soft white.
@@ -159,7 +160,7 @@ export function createPhotoGen({ THREE, camera, scene, composer, renderer, M, sp
   box.id = "photogen-box";
   box.hidden = true;
   box.innerHTML = `
-    <div class="stage"><img alt=""><div class="wait" hidden><div class="spin"></div><div class="status"></div></div><div class="thumbs"></div></div>
+    <div class="stage"><img alt="" crossorigin="anonymous"><div class="wait" hidden><div class="spin"></div><div class="status"></div></div><div class="thumbs"></div></div>
     <aside>
       <h2 class="frame">Frame the shot</h2>
       <p class="frame meta">Your view as the photo will frame it. Press + to take in more of the room.</p>
@@ -512,7 +513,7 @@ export function createPhotoGen({ THREE, camera, scene, composer, renderer, M, sp
     [{ src: job.view, label: "Model view" }, { src: job.clay, label: "Clay view (sent)" },
       ...job.attempts.map((a, i) => ({ src: a.src, label: `Attempt ${i + 1}` }))].forEach((t, k) => {
       const f = document.createElement("figure");
-      f.innerHTML = `<img alt=""><figcaption></figcaption>`;
+      f.innerHTML = `<img alt="" crossorigin="anonymous"><figcaption></figcaption>`;
       f.querySelector("img").src = t.src;
       f.querySelector("figcaption").textContent = t.label;
       f.onclick = () => !job.busy && show(atOf(k));
@@ -574,7 +575,7 @@ export function createPhotoGen({ THREE, camera, scene, composer, renderer, M, sp
         comments: base?.comments || (said ? [said] : []), edits: edit?.edits, marked: edit?.marked, previous: base?.draft, refs,
         inspo_for: why?.id });
       const comments = [...(base?.comments || []), ...(out.comment ? [out.comment] : [])];
-      job.attempts.push({ ...out, comments, edits: edit?.edits, inspo: refs.length, use: why?.title });
+      job.attempts.push({ ...out, src: media(out.src), comments, edits: edit?.edits, inspo: refs.length, use: why?.title });
       marks.clear();
       drawThumbs();
       show(job.attempts.length - 1);

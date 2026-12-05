@@ -55,7 +55,7 @@ export function createRenders(root, rooms, actions = { can: () => false }) {
   root.innerHTML = `
     <div class="rlist"></div>
     <div class="rbox" hidden>
-      <img alt="">
+      <img alt="" crossorigin="anonymous">
       <div class="rcap"></div>
       <div class="racts">
         <button class="redit-open">Edit</button>
@@ -241,7 +241,7 @@ export function createRenders(root, rooms, actions = { can: () => false }) {
         grid.className = "rgrid";
         for (const s of g.items) {
           const f = document.createElement("figure");
-          f.innerHTML = `<img loading="lazy" alt=""><figcaption></figcaption>`;
+          f.innerHTML = `<img loading="lazy" alt="" crossorigin="anonymous"><figcaption></figcaption>`;
           f.querySelector("img").src = s.src;
           f.querySelector("figcaption").textContent = versioned(shortLabel(s.caption, g.caption), s);
           f.onclick = () => open(order.indexOf(s));

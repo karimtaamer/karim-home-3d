@@ -2,7 +2,7 @@
 // that view; nothing switches until it is pressed. To browse them all, open the Renders tab.
 // Spots live in spots.json (cam = x,y,h,lookX,lookY,lookH,fov in plan metres, the model camera closest
 // to the render's angle; a render without one yet is only listed under Renders). The renders in renders/
-// are kept out of git; on the live site vercel.json serves renders/ from Vercel Blob (publish_renders.sh).
+// are kept out of git; on the live site they load from Cloudflare R2 (config.js media(), publish_renders.py).
 // Spots approved in Generate a render (photogen.js, "ai": true) are added while the page is open, as are
 // renders edited or deleted under Renders (an edit is a new version: "of" the first, with a "version" number).
 // Every plan version has its own standalone spots-<v>.json (26 Oct 2026): a render added, edited or deleted in one
@@ -12,6 +12,8 @@ const NEAR = 0.4;      // metres from the spot that count as "on it"
 const FACING = 20;     // degrees of heading either way that count as facing the view
 
 // A spots file as one list, a version's resolved against the file it extends.
+import { media } from "./config.js";
+
 export async function loadSpots(url) {
   const data = await (await fetch(url)).json();
   if (Array.isArray(data)) return data;
@@ -29,7 +31,7 @@ export async function photoSpots({ file, THREE, gsap, camera, scene, toWorld, FO
       target: toWorld(s.cam.slice(3), s.cam[5]),
       heading: Math.atan2(s.cam[3] - s.cam[0], s.cam[4] - s.cam[1]),
     }),
-    src: new URL(s.photo, base).href,
+    src: new URL(media(s.photo), base).href,  // from Cloudflare on the live site (config.js)
   });
   // Plus the spots approved on the live site, which photogen.py keeps in Vercel Blob (none locally or offline),
   // less those deleted there ({id, deleted}: a spot in git that the live site can't remove from the file).
@@ -63,7 +65,7 @@ export async function photoSpots({ file, THREE, gsap, camera, scene, toWorld, FO
   document.head.appendChild(style);
   const overlay = document.createElement("div");
   overlay.id = "photo";
-  overlay.innerHTML = `<img alt=""><div class="tag"></div><button class="exit" hidden>✕ Exit photo spot</button>`;
+  overlay.innerHTML = `<img alt="" crossorigin="anonymous"><div class="tag"></div><button class="exit" hidden>✕ Exit photo spot</button>`;
   document.body.appendChild(overlay);
   const img = overlay.querySelector("img"), tag = overlay.querySelector(".tag"), exit = overlay.querySelector(".exit");
   // Standing on a spot only offers it; Enter works too, as a captured mouse can't reach the button.

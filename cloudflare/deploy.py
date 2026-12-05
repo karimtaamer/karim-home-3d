@@ -52,13 +52,13 @@ def main(out, stage):
     (out / "_routes.json").write_text(json.dumps({"version": 1, "include": ["/renders/*", "/api/*", "/edit-ai-live/*"], "exclude": []}))
     print(f"{len(manifest)} files, {sum((site / p[1:]).stat().st_size for p in manifest)} bytes, spots files: {spots}")
     if stage:
-        sys.path.insert(0, "/workspace/r2-copy-karim-3d-renders")
+        sys.path.append("/workspace/r2-copy-karim-3d-renders")
         import r2lib
         for p, h in manifest.items():
             s, hd, _ = r2lib.req("HEAD", f"_cf-deploy-staging/{h}")
             if s == 200:
                 continue
-            s, _, body = r2lib.req("PUT", f"_cf-deploy-staging/{h}", body=(site / p[1:]).read_bytes(), extra={"content-type": types[h]})
+            s, _, body = r2lib.req("PUT", f"_cf-deploy-staging/{h}", body=(site / p[1:]).read_bytes(), extra={"content-type": "application/octet-stream"})  # bytes back from the API, not parsed JSON or text
             assert s == 200, (p, s, body[:200])
         print("staged in R2 under _cf-deploy-staging/")
 

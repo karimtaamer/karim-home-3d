@@ -74,6 +74,7 @@ export function createPhotoGen({ THREE, camera, scene, composer, renderer, M, sp
   fetch("api/photospot").then(r => (r.ok ? r.json() : null)).then(s => {
     if (!s?.ok) return;
     ready = `Turn this view into a photo spot (${s.model})`;
+    if (s.generate === false) return;  // uploads and deletes only (the Cloudflare preview): no Generate button
     button.hidden = false;
     api.sync();
   }, () => {});

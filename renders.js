@@ -118,6 +118,7 @@ export function createRenders(root, rooms, actions = { can: () => false }) {
   });
 
   box.querySelector(".redit-open").onclick = () => { inspo.clear(); sheet(editor); };
+  box.querySelector(".redit-open").hidden = !actions.edit;  // no AI edits on this host (the Cloudflare preview)
   box.querySelector(".rdel-open").onclick = () => {
     const s = order[at];
     confirm.querySelector(".rq").textContent = `Delete “${versioned(s.caption, s)}”? ${s.ai || s.user ? "" : " It is one of the designer's renders."} It goes for good, on every device.`;

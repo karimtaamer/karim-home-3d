@@ -1448,7 +1448,7 @@ document.getElementById("clearMeasure").onclick = () => measure.clear();
 const drawing = createDrawing(document.getElementById("drawing"), live.url(version.drawing), { electrical });
 
 // New As-built only: Site measurements (sitemeasure.js), its own screen over the plan; ?measure opens it.
-if (version.id === "new-asbuilt") import("./sitemeasure.js").then(({ createSiteMeasure }) => createSiteMeasure(
+if (version.id === "new-asbuilt" && !globalThis.KH3D_STATIC) import("./sitemeasure.js").then(({ createSiteMeasure }) => createSiteMeasure(
   { M, loadDrawing, drawingUrl: live.url(version.drawing), version: vid, open: params.has("measure") })).then(sm => (window.siteMeasure = sm));
 
 // --- Move and Resize (move.js, move_tool.py): beside Measure in the bar, and beside the drawing's own Measure -----------
@@ -1476,8 +1476,10 @@ moveBtn.onclick = moveBtn2D.onclick = toggleMove;
 document.getElementById("drawing").addEventListener("measure-on", () => move.setActive(false));
 // As-built is the survey: move_tool.py refuses it, so the tool says so up front instead of after a drag and Accept (e2e J013).
 const surveyOnly = vid === "as-built";
+// No Edit AI backend (the Cloudflare preview): Move and Resize can't save, so it isn't offered.
+if (globalThis.KH3D_STATIC) for (const b of [moveBtn, moveBtn2D]) b.hidden = true;
 for (const b of surveyOnly ? [moveBtn, moveBtn2D] : []) Object.assign(b, { disabled: true, title: "As-built is the survey of the flat as it stands: it can't be moved or resized" });
-if (move.resume && !surveyOnly) move.setActive(true);
+if (move.resume && !surveyOnly && !globalThis.KH3D_STATIC) move.setActive(true);
 if (params.has("debug")) window.__move = move;  // the Move suite's hook
 if (params.has("debug")) window.__e2e = { drawing, measure, camera, scene, mode: () => mode, showing: () => showing, cam: () => [camera.position.x, -camera.position.z, camera.position.y].map(v => +v.toFixed(3)) };  // e2e hook (measure checks)
 if (params.has("debug")) window.__cam = () => ({ x: camera.position.x, y: -camera.position.z, h: camera.position.y, room: flat.roomAt(camera.position.x, -camera.position.z)?.name || null, solid: flat.solids?.length ?? null });  // e2e hook
@@ -1516,7 +1518,7 @@ const switcher = document.getElementById("switcher");
 // Edit (a new version) and delete go through Generate a render's backend, so they show only where it runs.
 const renders = createRenders(document.getElementById("renders"), viewpoints.map(v => ({ room: v.room, caption: v.caption })), {
   can: () => photogen.ready(),
-  edit: async (s, { edits, marked, refs = [] }) => {  // markedit.js's notes, one per red mark, and the marked picture
+  edit: globalThis.KH3D_STATIC ? undefined : async (s, { edits, marked, refs = [] }) => {  // markedit.js's notes, one per red mark, and the marked picture
     const { spot, usd } = await photogen.call("edit", { spots: version.spots, id: s.id, edits, marked, refs });
     if (addSpot) showRenders(addSpot(spot));
     return { spot, usd };

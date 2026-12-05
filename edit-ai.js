@@ -41,6 +41,7 @@ export const own = (version, p) => (["furnish.js", "materials.js"].includes(p) ?
 export async function liveFiles(version) {
   const live = { map: {}, sha: {}, api: false, ready: false, rev: null, summary: null, undo: false, broken: [], version };
   live.url = p => live.map[own(version, p)] || own(version, p);
+  if (globalThis.KH3D_STATIC) return live;  // a host without Edit AI (the Cloudflare preview): the deployed files, no call
   try {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), 5000);

@@ -23,6 +23,17 @@ function map(file, size, srgb, rotate = 0) {
   return cache.get(key);
 }
 
+// A photographed tile (Karim's master-bath tiles): one tile `w` x `h` metres per repeat, its joint drawn on the
+// picture's bottom and right edges, so repeating it lays the grid.
+function tile(file, w, h) {
+  const t = loader.load(`textures/${file}`);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1 / w, 1 / h);
+  t.anisotropy = 8;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 // A scanned surface: colour from the scan (tinted), plus its normal and roughness maps.
 function scanned(id, size, { tint = 0xffffff, normal = 1, rotate = 0, colour = true, ...rest } = {}) {
   return new THREE.MeshStandardMaterial({
@@ -325,6 +336,14 @@ export function makeMaterials(clip) {
     lampShade: std({ color: 0xe2c9a8, emissive: 0xffa95c, emissiveIntensity: 0.9, roughness: 0.9 }),
     limewashTaupe: scanned("beige_wall_001", 3, { colour: false, tint: 0xd9c6b4, normal: 1.4 }),
     grille: std({ color: 0x3a3836, roughness: 0.6 }),
+    // Master bathroom (Karim, Dec 2026, from the designer's renders): his photographed tiles, a 60 x 30 blue (laid
+    // horizontally) and a 60 x 60 light grey marble (walls and floor), a blue lacquer vanity under a porcelain-white top,
+    // and a clear silver mirror (the shared one reads dark here).
+    bathBlueTile: std({ map: tile("blue_tile_diff.jpg", 0.6, 0.3), roughness: 0.35 }),
+    bathGrayTile: std({ map: tile("gray_marble_tile_diff.jpg", 0.6, 0.6), roughness: 0.4 }),
+    bathVanityBlue: std({ color: 0x2d5878, roughness: 0.3 }),
+    bathWhiteTop: std({ color: 0xf5f4f0, roughness: 0.22 }),
+    bathMirror: std({ color: 0xeef1f2, metalness: 0.3, roughness: 0.06, envMapIntensity: 3 }),
     // Drawn finishes (floors, walls) for Edit AI's room specs, and the scans in other tones
     herringbone: std({ map: DRAWN.herringbone(), roughness: 0.55 }),
     chevron: std({ map: DRAWN.chevron(), roughness: 0.55 }),
@@ -349,6 +368,10 @@ export function makeMaterials(clip) {
   // The renders' joinery is pale honey oak; the scan reads darker, so lift it past white.
   M.oakVeneer.color.setRGB(1.3, 1.1, 0.86);
   M.oakSlats.color.setRGB(1.2, 1.02, 0.82);
+  // Karim's grey tile is lighter than its photo and the rooms' warm light dulls it: lift it, a touch cooler.
+  M.bathGrayTile.color.setRGB(1.3, 1.32, 1.36);
+  // The blue tile photo is a dark slate: lift it towards the renders' mid blue.
+  M.bathBlueTile.color.setRGB(1.6, 1.6, 1.5);
   for (const m of Object.values(M).flat()) m.clippingPlanes = clip;
   return M;
 }

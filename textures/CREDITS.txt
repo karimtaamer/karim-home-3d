@@ -1,1 +1,2 @@
 Textures from Poly Haven (https://polyhaven.com), licensed CC0.
+blue_tile_diff.jpg and gray_marble_tile_diff.jpg are Karim's own photographs of the master bathroom tiles (a blue terrazzo-like 60 x 30 cm tile and a light grey marble 60 x 60 cm tile), cropped to one tile each and processed to 1024 px JPEGs (Dec 2026); not from Poly Haven.

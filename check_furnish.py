@@ -84,8 +84,10 @@ ITEMS = [
     # Main, 29 Nov 2026 (engineer): bath 160.6 x 280.5, vanity 1.005 (south wall to the partition); copies keep 31 Oct's 1.10
     ('master vanity', {'new-asbuilt', 'light-power-plan', 'final-electrical'}, ('outline', 0.856, 6.6851, 60.0, 110.0), 'y', {'oakSlats'}, 0.0),
     ('medicine cabinet', {'new-asbuilt', 'light-power-plan', 'final-electrical'}, ('outline', 0.726, 6.6851, 30.0, 80.0), 'xy', {'oakVeneer', 'mirror'}, 0.0),
-    ('master vanity', {'=kareems-changes'}, ('outline', 0.8857, 6.6376, 60.2, 100.5), 'y', {'oakSlats'}, 0.0),
-    ('medicine cabinet', {'=kareems-changes'}, ('outline', 0.7556, 6.6376, 30.0, 80.0), 'xy', {'oakVeneer', 'mirror'}, 0.0),
+    # Main, Dec 2026: the master bath restyle tiles the vanity wall grey and makes the cabinet white with steel-edged
+    # mirrors (white and steel are also on the vanity below, so only the mirror leaves' width is checked)
+    ('master vanity', {'=kareems-changes'}, ('outline', 0.8857, 6.6376, 60.2, 100.5), 'y', {'bathGrayTile'}, 0.0),
+    ('medicine cabinet', {'=kareems-changes'}, ('outline', 0.7556, 6.6376, 30.0, 80.0), 'y', {'bathMirror'}, 0.0),
 ]
 
 # A stand-in for three.js: real transforms and box sizes, everything else a do-nothing proxy.

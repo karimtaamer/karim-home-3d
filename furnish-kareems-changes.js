@@ -36,6 +36,33 @@ function metreUVs(g) {
   return g;
 }
 
+// A room lining (index.html's extruded skin, x plan x, z -plan y, y up from base y0) re-cut into two material groups:
+// 0 for faces where blue(x, y, nx, ny) (plan metres, face centre and normal) is false, 1 where it's true. Wall faces get
+// UVs in metres along the wall and up from the floor, so tile joints run level from it.
+function splitLining(geo, y0, blue) {
+  const pos = geo.attributes.position, nrm = geo.attributes.normal, sets = [[], []];
+  for (let i = 0; i < pos.count; i += 3) {
+    const x = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3, y = -(pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3;
+    sets[Math.abs(nrm.getY(i)) < 0.5 && blue(x, y, nrm.getX(i), -nrm.getZ(i)) ? 1 : 0].push(i);
+  }
+  const P = [], N = [], U = [];
+  for (const set of sets) for (const i of set) for (let k = i; k < i + 3; k++) {
+    P.push(pos.getX(k), pos.getY(k), pos.getZ(k));
+    N.push(nrm.getX(k), nrm.getY(k), nrm.getZ(k));
+    const ax = Math.abs(nrm.getX(k)), ay = Math.abs(nrm.getY(k)), az = Math.abs(nrm.getZ(k));
+    if (ay > ax && ay > az) U.push(pos.getX(k), -pos.getZ(k));
+    else U.push(ax > az ? -pos.getZ(k) : pos.getX(k), pos.getY(k) + y0);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2));
+  g.addGroup(0, sets[0].length * 3, 0);
+  g.addGroup(sets[0].length * 3, sets[1].length * 3, 1);
+  geo.dispose();
+  return g;
+}
+
 const FACING = { S: 0, E: Math.PI / 2, N: Math.PI, W: -Math.PI / 2 };
 
 export function furnish(scene, M, mat, version = "main") {
@@ -528,12 +555,28 @@ export function furnish(scene, M, mat, version = "main") {
     p.box(-w / 2 + 0.02, w / 2 - 0.02, 0.37, 0.374, d, d + 0.003, mat.grille);
     for (const [lx, lz] of [[-w / 2 + 0.04, 0.05], [w / 2 - 0.04, 0.05], [-w / 2 + 0.04, d - 0.05], [w / 2 - 0.04, d - 0.05]]) p.cyl(lx, lz, 0.014, 0, 0.22, mat.walnut, 6);
   };
+  // Main's master bathroom (Karim, Dec 2026, designer's renders): blue and light grey tiles, blue vanity, brushed steel.
+  const mb = version === "kareems-changes";
+  // Item-local metre UVs (heights from the floor) for a tiled box, so its joints run level from the floor.
+  const tiled = m => {
+    const pos = m.geometry.attributes.position, nrm = m.geometry.attributes.normal, o = m.position, uv = [];
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i) + o.x, y = pos.getY(i) + o.y, z = pos.getZ(i) + o.z;
+      const ax = Math.abs(nrm.getX(i)), ay = Math.abs(nrm.getY(i)), az = Math.abs(nrm.getZ(i));
+      if (ax >= ay && ax >= az) uv.push(z, y);
+      else if (ay >= az) uv.push(x, z);
+      else uv.push(x, y);
+    }
+    m.geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    return m;
+  };
   // centred: trough, mixer and mirror on the vanity's centreline (Nagham's Changes); otherwise 6 cm off it, as in the renders.
   // d: depth from the wall face; above: what hangs over the basin in place of the backlit mirror (Kareem's cabinet);
   // body: builds the floating body in place of the modelled one (Kareem's openable under-sink cabinet).
   const vanity = (w = 1.4, centred = false, d = 0.52, above = null, body = null) => p => {  // DWG vanity 0.51 deep, w long (1.40 in Main and v9), round basin
     const h = w / 2, c = centred ? 0 : 0.06, t = centred ? 0.2365 : h - 0.34, r = h - 0.14;
-    p.box(-h, h, 0, M.ceiling, 0, 0.02, mat.oakSlats);
+    if (mb) tiled(p.box(-h, h, 0, M.ceiling, 0, 0.02, mat.bathGrayTile));  // Main: grey tile, no oak battens (renders)
+    else p.box(-h, h, 0, M.ceiling, 0, 0.02, mat.oakSlats);
     if (body) body(p, w, d);
     else p.model("models/mbath-vanity.glb", null, 0, 0.3, 0.02, { size: [w - 0.02, 0.56, d - 0.02] });  // from the renders
     p.box(-h + 0.02, h - 0.02, 0.27, 0.29, 0.05, d - 0.08, mat.ledStrip);
@@ -554,10 +597,12 @@ export function furnish(scene, M, mat, version = "main") {
     const c = new THREE.Group(), p = part(c), leaves = [];
     vanityPart.g.add(c);
     const h = w / 2, b = 0.02, f = version === "karims-version" ? 0.185 : 0.285, t = 0.018;  // back on the battens, carcass front edge, board
+    // Main (Dec 2026): a light cabinet, white inside and out, its leaves a clear silver mirror in a brushed steel edge.
+    const carcass = mb ? mat.bathWhiteTop : mat.oakVeneer, edge = mb ? mat.brushedNickel : mat.oakVeneer, glass = mb ? mat.bathMirror : mat.mirror;
     p.box(-h - 0.02, h + 0.02, y0 - 0.02, y1 + 0.02, b, b + 0.006, mat.ledStrip, 0.02);  // halo
-    p.box(-h, h, y0, y1, b, b + 0.012, honeyOak);                                          // back, 25.3 cm to the front edge
-    for (const s of [-1, 1]) p.box(s < 0 ? -h : h - t, s < 0 ? -h + t : h, y0, y1, b, f, mat.oakVeneer);  // sides
-    for (const y of [y0, y1 - t]) p.box(-h, h, y, y + t, b, f, mat.oakVeneer);              // bottom and top
+    p.box(-h, h, y0, y1, b, b + 0.012, mb ? mat.bathWhiteTop : honeyOak);                // back, 25.3 cm to the front edge
+    for (const s of [-1, 1]) p.box(s < 0 ? -h : h - t, s < 0 ? -h + t : h, y0, y1, b, f, carcass);  // sides
+    for (const y of [y0, y1 - t]) p.box(-h, h, y, y + t, b, f, carcass);                    // bottom and top
     const bay = (y1 - y0 - 2 * t) / (shelves + 1);
     for (let k = 0; k <= shelves; k++) {
       const y = y0 + t + k * bay;  // the bottom, then each 8 mm glass shelf
@@ -570,8 +615,8 @@ export function furnish(scene, M, mat, version = "main") {
       g.position.set(s * h, 0, f + 0.003);
       g.rotation.y = s * open * Math.PI / 180;
       p.g.add(g);
-      q.box(s < 0 ? 0 : -h + 0.0015, s < 0 ? h - 0.0015 : 0, y0, y1, 0, 0.026, mat.oakVeneer);
-      q.box(s < 0 ? 0.003 : -h + 0.0045, s < 0 ? h - 0.0045 : -0.003, y0 + 0.003, y1 - 0.003, 0.026, 0.032, mat.mirror);
+      q.box(s < 0 ? 0 : -h + 0.0015, s < 0 ? h - 0.0015 : 0, y0, y1, 0, 0.026, edge);
+      q.box(s < 0 ? 0.003 : -h + 0.0045, s < 0 ? h - 0.0045 : -0.003, y0 + 0.003, y1 - 0.003, 0.026, 0.032, glass);
       leaves.push({ obj: g, axis: "y", open: s * 105 * Math.PI / 180 });  // the same sign as `open`: free edges swing out (+z)
     }
     c.userData.openable = { id: "medicine-cabinet", label: "Medicine cabinet", leaves, anchor: new THREE.Vector3(0, (y0 + y1) / 2, f + 0.06),
@@ -585,9 +630,10 @@ export function furnish(scene, M, mat, version = "main") {
     const c = new THREE.Group(), p = part(c), leaves = [];
     p0.g.add(c);
     const H = w / 2 - 0.01, t = 0.018, F = d - 0.02, y0 = 0.3, y1 = 0.8;  // half width, board, carcass front, body
-    const body = mat.oakVeneer.clone(); body.color.setRGB(0.78, 0.55, 0.36); body.clippingPlanes = mat.oakVeneer.clippingPlanes;
+    let body = mat.oakVeneer.clone(); body.color.setRGB(0.78, 0.55, 0.36); body.clippingPlanes = mat.oakVeneer.clippingPlanes;
+    if (mb) body = mat.bathVanityBlue;  // Main (Dec 2026, renders): deep blue lacquer under a porcelain-white top
     const white = mat.applianceWhite.clone(); white.roughness = 0.75; white.clippingPlanes = mat.applianceWhite.clippingPlanes;
-    const top = mat.marbleTop;
+    const top = mb ? mat.bathWhiteTop : mat.marbleTop;
     p.box(-H, H, y1, 0.86, 0.02, d, top);                                             // porcelain countertop (Edit AI)
     for (const s of [-1, 1]) p.box(s < 0 ? -H : H - t, s < 0 ? -H + t : H, y0, y1, 0.02, F, body);  // sides
     p.box(-H, H, y0, y0 + t, 0.02, F, body);                                          // bottom
@@ -798,6 +844,33 @@ export function furnish(scene, M, mat, version = "main") {
     if (NC) {
     const champagne = mat.brass.clone(); champagne.color.setRGB(0.78, 0.67, 0.51); champagne.roughness = 0.5;  // brushed champagne bronze
     champagne.clippingPlanes = mat.brass.clippingPlanes;
+    const steel = mb ? mat.brushedNickel : mat.chrome;  // Main (Dec 2026, renders): brushed steel shower set and screen frame
+    // Main, Dec 2026 (Karim, designer's renders): his own tiles. Blue behind the WC and all round the shower, light grey
+    // marble on the vanity, door and east walls and the whole floor. index.html lines every bathroom in the shared stone
+    // and floors every wet room in it (guest bath, laundry too), so this room's own lining and floor are swapped here: the
+    // lining's faces are split, blue in the shower (west of x 1.45, north of the niche partition's middle, bar its east
+    // end, which faces the WC) and on a north wall face, grey elsewhere.
+    if (mb) {
+      const rings = M.floor.filter(f => f.room === "TOILET 1").map(f => f.outer);
+      const xs = rings.flat().map(q => q[0]), ys = rings.flat().map(q => q[1]);
+      const inBath = o => {
+        const b = new THREE.Box3().setFromObject(o);
+        return b.min.x > Math.min(...xs) - 0.03 && b.max.x < Math.max(...xs) + 0.03 && -b.max.z > Math.min(...ys) - 0.03 && -b.min.z < Math.max(...ys) + 0.03;
+      };
+      const blue = (x, y, nx, ny) => (x < 1.45 && y > 7.33 && !(nx > 0.5 && y < 7.53)) || (ny < -0.5 && y > 8.85);
+      for (const o of rings.length ? [...scene.children] : []) {
+        if (!o.isMesh || !inBath(o)) continue;
+        if (o.material === mat.stoneWall && o.geometry.type === "ExtrudeGeometry") {
+          o.geometry = splitLining(o.geometry, o.position.y, blue);
+          o.material = [mat.bathGrayTile, mat.bathBlueTile];
+        } else if (o.geometry.type === "ShapeGeometry" && o.material.map && o.material.map === mat.stone.map) {
+          const fm = mat.bathGrayTile.clone();  // fades in with the room, as index.html's own floors
+          Object.assign(fm, { clippingPlanes: null, transparent: true, opacity: o.material.opacity });
+          o.material.dispose();
+          o.material = fm;
+        }
+      }
+    }
     // Main, 31 Oct 2026 (Karim): shower 1.35 deep (build-out face to partition) x 0.785 clear, partition 0.225 (the
     // leftover 2.5 cm of the 2.675 run went into it, so the vanity zone is exactly 1.10), vanity 1.10, WC bay 0.83.
     // The notes below give the older sizes (shower 0.84 x 1.29, partition 0.20, vanity 1.185, WC bay 0.776).
@@ -821,17 +894,22 @@ export function furnish(scene, M, mat, version = "main") {
       // the concealed-cistern ledge ends exactly on its west face.
       const h = 0.4153, d = 0.3, top = 1.12, o = 0.0275;
       const east = version === "kareems-changes" ? h + 0.05 : h;                   // to the partition face (x 2.2415)
-      p.box(-h, east, 0, top - 0.02, 0, d - 0.01, mat.stoneWall);                   // framed build-out, tiled
-      p.box(-h, east, top - 0.02, top, 0, d, mat.stoneWall, 0.004);                 // porcelain top ledge
-      p.box(o - 0.12, o + 0.12, 0.92, 1.08, d - 0.01, d, mat.brass, 0.005);        // flush plate on the face
+      const tile = mb ? mat.bathBlueTile : mat.stoneWall, wall = (...a) => (mb ? tiled(p.box(...a, tile)) : p.box(...a, tile));
+      wall(-h, east, 0, top - 0.02, 0, d - 0.01);                                   // framed build-out, tiled
+      p.box(-h, east, top - 0.02, top, 0, d, mb ? mat.bathWhiteTop : mat.stoneWall, 0.004);  // porcelain top ledge (Main: white)
+      p.box(o - 0.12, o + 0.12, 0.92, 1.08, d - 0.01, d, mb ? mat.brushedNickel : mat.brass, 0.005);  // flush plate on the face
       p.model("models/wc-wallhung.glb", mat.ceramic, o, 0.1, d, { size: [0.36, 0.33, 0.54] });  // pan 0.54 long, as the DWG block, under the window
       bidetMixer(p, o - 0.3, 0.55, d, mat.chrome);
-      p.box(o - 0.335, o + 0.335, top, 1.5, 0, 0.01, mat.stoneWall);               // porcelain under the window (0.60 + 3 cm reveals), ledge to sill
+      wall(o - 0.335, o + 0.335, top, 1.5, 0, 0.01);                               // porcelain under the window (0.60 + 3 cm reveals), ledge to sill
+      if (mb) {  // Main: the blue on up the wall either side of the window and over it to the ceiling (the reveal stays plain)
+        for (const [x0, x1] of [[-h, o - 0.335], [o + 0.335, east]]) wall(x0, x1, top, 2.1, 0, 0.01);
+        wall(-h, east, 2.1, M.ceiling, 0, 0.01);
+      }
     });
     item(1.3509, 8.8101, "S", p => {  // DWG glass: 2 cm with its channel, from the shower build-out face to 0.90 from the north wall, 2.00 tall
       p.box(-0.005, 0.005, 0.01, 2.0, 0, 0.69, mat.clearGlass);
-      p.box(-0.01, 0.01, 0, 2.0, 0, 0.02, mat.chrome);
-      p.box(-0.01, 0.01, 0, 0.01, 0, 0.69, mat.chrome);
+      p.box(-0.01, 0.01, 0, 2.0, 0, 0.02, steel);
+      p.box(-0.01, 0.01, 0, 0.01, 0, 0.69, steel);
     });
     // Towel rail on the east wall, 0.29 south of the pan front (DWG y -113.725..-114.175), and three
     // champagne-bronze towel hooks at 1.30 on the 0.61 of plain wall between it and the open door leaf.
@@ -853,11 +931,14 @@ export function furnish(scene, M, mat, version = "main") {
     // 5 mm porcelain here finish it, and porcelain fills it below, between and above (5 mm into the lining).
     item(version === "kareems-changes" ? 0.96325 : 0.9485, 7.4601, "N", p => {  // Main 29 Nov 2026: west wall 2.96 cm in, niche stays centred. Main 31 Oct: centred on the 0.785 shower, partition face 6 cm south
       const floors = [0.895, 1.19, 1.485], top = 1.74, t = 0.04, w = 0.335, d = 0.135, D = 0.155;
-      p.box(-w - 0.02, w + 0.02, 0, floors[0], -D, 0, mat.stoneWall);                        // solid below the first floor
-      for (const y of floors.slice(1)) p.box(-w - 0.02, w + 0.02, y - t, y, -D, 0, mat.stoneWall); // slab shelves
-      p.box(-w - 0.02, w + 0.02, top, M.ceiling, -D, 0, mat.stoneWall);                       // above the top
-      for (const x of [-1, 1]) p.box(x < 0 ? -w - 0.02 : w, x < 0 ? -w : w + 0.02, floors[0], top, -D, 0, mat.stoneWall);  // side linings to 0.67
-      p.box(-w, w, floors[0], top, -D, -d, mat.stoneWall);                                    // back lining to 0.135
+      // Main (Dec 2026, renders): its face on the shower wall blue, inside (floors, shelves, sides, back) light grey.
+      const inner = mb ? mat.bathGrayTile : mat.stoneWall, face = mb ? [inner, inner, inner, inner, mat.bathBlueTile, inner] : inner;
+      const box = (...a) => (mb ? tiled(p.box(...a)) : p.box(...a));
+      box(-w - 0.02, w + 0.02, 0, floors[0], -D, 0, face);                                    // solid below the first floor
+      for (const y of floors.slice(1)) box(-w - 0.02, w + 0.02, y - t, y, -D, 0, inner);      // slab shelves
+      box(-w - 0.02, w + 0.02, top, M.ceiling, -D, 0, face);                                  // above the top
+      for (const x of [-1, 1]) box(x < 0 ? -w - 0.02 : w, x < 0 ? -w : w + 0.02, floors[0], top, -D, 0, face);  // side linings to 0.67
+      box(-w, w, floors[0], top, -D, -d, inner);                                              // back lining to 0.135
       for (const y of [...floors.slice(1).map(y => y - t), top]) p.box(-w + 0.03, w - 0.03, y - 0.015, y - 0.005, -d + 0.02, -d + 0.04, mat.ledStrip);
       for (const [x, y] of [[-0.18, floors[0]], [0.16, floors[1]], [-0.1, floors[2]]]) p.model("models/mbath-bottles.glb", null, x, y, -d + 0.03, { width: 0.2 });
     });
@@ -865,31 +946,32 @@ export function furnish(scene, M, mat, version = "main") {
     // centreline (east of the column, where the build-out is a full 0.21 deep), rain arm 0.42 out, and the
     // hand-shower outlet and holder at the west end, in front of the buried column.
     item(version === "kareems-changes" ? 0.96325 : 0.9485, 8.8101, "S", p => {
-      p.cyl(0, 0.03, 0.075, 1.0, 1.02, mat.chrome, 32).rotation.x = Math.PI / 2;  // thermostatic mixer
-      p.cyl(0, 0.045, 0.03, 1.0, 1.07, mat.chrome, 24).rotation.x = Math.PI / 2;
-      p.cyl(0, 0.03, 0.06, 1.2, 1.22, mat.chrome, 32).rotation.x = Math.PI / 2;    // 3-way diverter
-      p.cyl(0, 0.045, 0.025, 1.2, 1.26, mat.chrome, 24).rotation.x = Math.PI / 2;
-      p.box(-0.02, 0.02, 2.1, 2.14, 0, 0.42, mat.chrome);                            // concealed riser, wall arm 0.42 out
-      p.cyl(0, 0.42, 0.13, 2.08, 2.1, mat.chrome, 32);                                // rain head
-      const hx = -0.28;                                                               // hand shower, west end (column zone)
-      p.cyl(hx, 0.01, 0.022, 0.91, 0.93, mat.chrome, 24).rotation.x = Math.PI / 2;
-      p.box(hx - 0.008, hx + 0.008, 0.905, 0.935, 0.01, 0.043, mat.chrome);
-      p.cyl(hx, 0.035, 0.008, 0.87, 0.92, mat.chrome, 12);
-      p.cyl(hx, 0.01, 0.025, 1.07, 1.09, mat.chrome, 24).rotation.x = Math.PI / 2;
-      p.box(hx - 0.008, hx + 0.008, 1.07, 1.09, 0.01, 0.045, mat.chrome);
-      p.cyl(hx, 0.045, 0.016, 1.06, 1.1, mat.chrome, 16);
-      p.cyl(hx, 0.045, 0.011, 0.97, 1.25, mat.chrome, 16);
-      p.cyl(hx, 0.045, 0.015, 1.22, 1.27, mat.chrome, 24);
+      p.cyl(0, 0.03, 0.075, 1.0, 1.02, steel, 32).rotation.x = Math.PI / 2;  // thermostatic mixer
+      p.cyl(0, 0.045, 0.03, 1.0, 1.07, steel, 24).rotation.x = Math.PI / 2;
+      p.cyl(0, 0.03, 0.06, 1.2, 1.22, steel, 32).rotation.x = Math.PI / 2;    // 3-way diverter
+      p.cyl(0, 0.045, 0.025, 1.2, 1.26, steel, 24).rotation.x = Math.PI / 2;
+      p.box(-0.02, 0.02, 2.1, 2.14, 0, 0.42, steel);                            // concealed riser, wall arm 0.42 out
+      p.cyl(0, 0.42, 0.13, 2.08, 2.1, steel, 32);                                // rain head
+      const hx = -0.28;                                                          // hand shower, west end (column zone)
+      p.cyl(hx, 0.01, 0.022, 0.91, 0.93, steel, 24).rotation.x = Math.PI / 2;
+      p.box(hx - 0.008, hx + 0.008, 0.905, 0.935, 0.01, 0.043, steel);
+      p.cyl(hx, 0.035, 0.008, 0.87, 0.92, steel, 12);
+      p.cyl(hx, 0.01, 0.025, 1.07, 1.09, steel, 24).rotation.x = Math.PI / 2;
+      p.box(hx - 0.008, hx + 0.008, 1.07, 1.09, 0.01, 0.045, steel);
+      p.cyl(hx, 0.045, 0.016, 1.06, 1.1, steel, 16);
+      p.cyl(hx, 0.045, 0.011, 0.97, 1.25, steel, 16);
+      p.cyl(hx, 0.045, 0.015, 1.22, 1.27, steel, 24);
     });
     // Fold-up shower seat on the west wall (DWG dashed), shown open: 0.45 along the wall from 0.05 off the
     // partition face, 0.35 deep, top 0.45; teak-tone slats on brushed champagne-bronze brackets.
     item(version === "kareems-changes" ? 0.5856 : 0.556, 7.7351, "E", p => {
       const teak = mat.oakVeneer.clone(); teak.color.setRGB(0.85, 0.58, 0.36); teak.clippingPlanes = mat.oakVeneer.clippingPlanes;
       for (let k = 0; k < 5; k++) { const z0 = 0.01 + k * 0.068; p.box(-0.225, 0.225, 0.42, 0.45, z0, z0 + 0.058, teak, 0.004); }  // slats
+      const bracket = mb ? steel : champagne;  // Main (Dec 2026): brushed steel, as the renders
       for (const x of [-0.19, 0.19]) {
-        p.box(x - 0.012, x + 0.012, 0.25, 0.42, 0, 0.012, champagne);                // wall plate
-        p.box(x - 0.012, x + 0.012, 0.405, 0.42, 0, 0.33, champagne);                // arm under the slats
-        p.box(x - 0.008, x + 0.008, 0.33, 0.345, 0.15 - 0.165, 0.15 + 0.165, champagne).rotation.x = -Math.atan2(0.135, 0.3);  // stay, wall 0.27 to arm end 0.405
+        p.box(x - 0.012, x + 0.012, 0.25, 0.42, 0, 0.012, bracket);                  // wall plate
+        p.box(x - 0.012, x + 0.012, 0.405, 0.42, 0, 0.33, bracket);                  // arm under the slats
+        p.box(x - 0.008, x + 0.008, 0.33, 0.345, 0.15 - 0.165, 0.15 + 0.165, bracket).rotation.x = -Math.atan2(0.135, 0.3);  // stay, wall 0.27 to arm end 0.405
       }
     });
     } else {
@@ -2473,7 +2555,7 @@ export function furnish(scene, M, mat, version = "main") {
 
 function collect(obj) {
   const out = [];
-  obj.traverse(o => o.material && out.push(o.material));
+  obj.traverse(o => o.material && out.push(...[o.material].flat()));  // a box may carry one material per face
   return out;
 }
 

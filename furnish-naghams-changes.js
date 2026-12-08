@@ -891,7 +891,8 @@ export function furnish(scene, M, mat, version = "main") {
     // Kareem's Changes: the bathroom door sits 0.16 further east, so the vanity runs the whole wall (1.185, south wall
     // to the partition) and is 0.60 deep; the backlit mirror becomes a 0.80 x 0.75 mirrored medicine cabinet, 0.30
     // out from the battens, bottom 1.32 (0.46 over the counter), three glass shelves, all centred on the bowl.
-    if (version === "kareems-changes") item(0.5856, 6.6376, "E", vanity(1.005, true, 0.6, medCabinet(), heaterVanity));  // Main 29 Nov 2026 (engineer): bath 160.6 x 280.5, vanity 1.005, south wall to the partition: centre DWG y -114.9756
+    if (OWN) item(0.5856, 6.6876, "E", vanity(1.105, true, 0.6, medCabinet(), heaterVanity));  // Nagham (8 Dec 2026): niche partition 0.38 -> 0.28 (vanity-side face y 7.1401 -> 7.2401), vanity 1.005 -> 1.105 into it; basin and medicine cabinet are centred on the vanity, so they move 5 cm north with it
+    else if (version === "kareems-changes") item(0.5856, 6.6376, "E", vanity(1.005, true, 0.6, medCabinet(), heaterVanity));  // Main 29 Nov 2026 (engineer): bath 160.6 x 280.5, vanity 1.005, south wall to the partition: centre DWG y -114.9756
     else if (version === "karims-version") item(0.556, 6.6851, "E", vanity(1.1, true, 0.6, medCabinet(), heaterVanity));  // 1.10, south wall to the partition: centre DWG y -114.9281
     else item(0.556, 6.7435, "E", vanity(1.153, true));  // centre DWG y -114.8697, bowl, mixer and mirror on it
     item(1.7762, version === "kareems-changes" ? 8.9401 : 9.0201, "S", p => {  // Main 29 Nov 2026: north wall 8 cm in (bath 280.5 long). WC bay 1.3615..2.1915 = 0.83; Main: east edge +5 cm with the partition (1.3615..2.2415 = 0.88). Pan, plate and window stay (o).
@@ -940,14 +941,15 @@ export function furnish(scene, M, mat, version = "main") {
       // Main (Dec 2026, renders): its face on the shower wall blue, inside (floors, shelves, sides, back) light grey.
       const inner = mb ? mat.bathGrayTile : mat.stoneWall, face = mb ? [inner, inner, inner, inner, mat.bathBlueTile, inner] : inner;
       const box = (...a) => (mb ? tiled(p.box(...a)) : p.box(...a));
-      box(-w - 0.02, w + 0.02, 0, floors[0], -D, 0, face);                                    // solid below the first floor
+      const ZF = OWN ? 0.065 : 0;  // Nagham (8 Dec 2026): the slot is carved full height, so fill it out to the partition's shower face (y 7.525) above and below the niche: wall flush, only the opening recessed
+      box(-w - 0.02, w + 0.02, 0, floors[0], -D, ZF, face);                                   // solid below the first floor
       if (OWN) {  // Nagham (8 Dec 2026): the two shelf dividers are 1 cm clear glass (slight green tint, greener edge), top faces kept at 1.19 / 1.485
         for (const y of floors.slice(1)) {
           p.box(-w, w, y - 0.01, y, -d + 0.005, 0.058, shelfGlass);
           p.box(-w, w, y - 0.01, y, 0.05, 0.058, glassEdge);                                   // green-tinted front edge
         }
       } else for (const y of floors.slice(1)) box(-w - 0.02, w + 0.02, y - t, y, -D, 0, inner);  // slab shelves
-      box(-w - 0.02, w + 0.02, top, M.ceiling, -D, 0, face);                                  // above the top
+      box(-w - 0.02, w + 0.02, top, M.ceiling, -D, ZF, face);                                 // above the top
       for (const x of [-1, 1]) box(x < 0 ? -w - 0.02 : w, x < 0 ? -w : w + 0.02, floors[0], top, -D, 0, face);  // side linings to 0.67
       box(-w, w, floors[0], top, -D, -d, inner);                                              // back lining to 0.135
       for (const y of [...floors.slice(1).map(y => y - (OWN ? 0.01 : t)), top]) p.box(-w + 0.03, w - 0.03, y - 0.015, y - 0.005, -d + 0.02, -d + 0.04, mat.ledStrip);
@@ -956,7 +958,7 @@ export function furnish(scene, M, mat, version = "main") {
           const a = x < 0 ? -w : w - 0.008, b = x < 0 ? -w + 0.008 : w;
           p.box(a, b, floors[0] + 0.02, top - 0.02, -d + 0.012, -d + 0.022, mat.ledStrip);
         }
-        const F0 = 0.065, F1 = 0.071, fw = 0.012;   // opening plane (north face of the partition, y 7.525), frame 6 mm proud, 1.2 cm face
+        const F0 = 0.065, F1 = 0.0665, fw = 0.012;  // opening plane (north face of the partition, y 7.525), frame 1.5 mm proud, 1.2 cm face
         const yb = floors[0], yt = top;
         p.box(-w - fw, -w, yb - fw, yt + fw, F0, F1, steel);          // left jamb
         p.box(w, w + fw, yb - fw, yt + fw, F0, F1, steel);            // right jamb

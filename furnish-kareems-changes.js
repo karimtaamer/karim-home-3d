@@ -67,6 +67,7 @@ const FACING = { S: 0, E: Math.PI / 2, N: Math.PI, W: -Math.PI / 2 };
 
 export function furnish(scene, M, mat, version = "main") {
   const root = new THREE.Group();
+  const OWN = version === "kareems-changes";  // Main (8 Dec 2026): the master-bathroom changes Nagham approved (niche, 28 cm partition, 110.5 vanity, 15 cm cabinet, tile returns, towel rail) live behind this flag
   const ceilingBits = new THREE.Group();  // shown only with the ceiling (downlights, grilles)
   // Curtain pockets (Karim 7 Nov 2026), sized to the opening below (not wall to wall), as the dining render: the slot runs
   // past each side of the glass by the curtain's stack-back (0.35 for openings under 1.5 m, 0.40 over; the reception
@@ -596,27 +597,33 @@ export function furnish(scene, M, mat, version = "main") {
   const medCabinet = (w = 0.8, y0 = 1.32, y1 = 2.07, shelves = 3, open = 0) => vanityPart => {
     const c = new THREE.Group(), p = part(c), leaves = [];
     vanityPart.g.add(c);
-    const h = w / 2, b = 0.02, f = version === "karims-version" ? 0.185 : 0.285, t = 0.018;  // back on the battens, carcass front edge, board
+    const h = w / 2, t = 0.018;  // back on the battens, carcass front edge, board
+    // Nagham (8 Dec 2026): her medicine cabinet is 15 cm from the finished tile face (2 cm off the wall line, z 0.02) to the door front (z 0.17):
+    // 0.6 cm back panel + 12.5 cm inside to the carcass front + 1 mm gap + 1.4 cm door board + 0.4 cm mirror (doors 1.8 cm)
+    const b = 0.02;  // back on the finished tile face
+    const bt = OWN ? 0.006 : 0.012;  // back panel
+    const f = OWN ? 0.151 : version === "karims-version" ? 0.185 : 0.285;
+    const dg = OWN ? 0.001 : 0.003, d1 = OWN ? 0.014 : 0.026, d2 = OWN ? 0.018 : 0.032;  // leaf gap, board front, mirror front
     // Main (Dec 2026): a light cabinet, white inside and out, its leaves a clear silver mirror in a brushed steel edge.
     const carcass = mb ? mat.bathWhiteTop : mat.oakVeneer, edge = mb ? mat.brushedNickel : mat.oakVeneer, glass = mb ? mat.bathMirror : mat.mirror;
     p.box(-h - 0.02, h + 0.02, y0 - 0.02, y1 + 0.02, b, b + 0.006, mat.ledStrip, 0.02);  // halo
-    p.box(-h, h, y0, y1, b, b + 0.012, mb ? mat.bathWhiteTop : honeyOak);                // back, 25.3 cm to the front edge
+    p.box(-h, h, y0, y1, b, b + bt, mb ? mat.bathWhiteTop : honeyOak);                // back
     for (const s of [-1, 1]) p.box(s < 0 ? -h : h - t, s < 0 ? -h + t : h, y0, y1, b, f, carcass);  // sides
     for (const y of [y0, y1 - t]) p.box(-h, h, y, y + t, b, f, carcass);                    // bottom and top
     const bay = (y1 - y0 - 2 * t) / (shelves + 1);
     for (let k = 0; k <= shelves; k++) {
       const y = y0 + t + k * bay;  // the bottom, then each 8 mm glass shelf
-      if (k) p.box(-h + t, h - t, y - 0.008, y, b + 0.012, f - 0.01, mat.clearGlass);
+      if (k) p.box(-h + t, h - t, y - 0.008, y, b + bt, f - 0.01, mat.clearGlass);
       p.model("models/mbath-bottles.glb", null, k % 2 ? 0.1 : -0.1, y, b + 0.05, { width: 0.3 });
     }
     p.box(-h + 0.03, h - 0.03, y0 - 0.006, y0, f - 0.05, f - 0.02, mat.ledStrip);           // under-cabinet strip
     for (const s of [-1, 1]) {  // leaves: 26 mm oak-edged board with a 6 mm mirror, 3 mm clear of the carcass
       const g = new THREE.Group(), q = part(g);
-      g.position.set(s * h, 0, f + 0.003);
+      g.position.set(s * h, 0, f + dg);
       g.rotation.y = s * open * Math.PI / 180;
       p.g.add(g);
-      q.box(s < 0 ? 0 : -h + 0.0015, s < 0 ? h - 0.0015 : 0, y0, y1, 0, 0.026, edge);
-      q.box(s < 0 ? 0.003 : -h + 0.0045, s < 0 ? h - 0.0045 : -0.003, y0 + 0.003, y1 - 0.003, 0.026, 0.032, glass);
+      q.box(s < 0 ? 0 : -h + 0.0015, s < 0 ? h - 0.0015 : 0, y0, y1, 0, d1, edge);
+      q.box(s < 0 ? 0.003 : -h + 0.0045, s < 0 ? h - 0.0045 : -0.003, y0 + 0.003, y1 - 0.003, d1, d2, glass);
       leaves.push({ obj: g, axis: "y", open: s * 105 * Math.PI / 180 });  // the same sign as `open`: free edges swing out (+z)
     }
     c.userData.openable = { id: "medicine-cabinet", label: "Medicine cabinet", leaves, anchor: new THREE.Vector3(0, (y0 + y1) / 2, f + 0.06),
@@ -845,6 +852,8 @@ export function furnish(scene, M, mat, version = "main") {
     const champagne = mat.brass.clone(); champagne.color.setRGB(0.78, 0.67, 0.51); champagne.roughness = 0.5;  // brushed champagne bronze
     champagne.clippingPlanes = mat.brass.clippingPlanes;
     const steel = mb ? mat.brushedNickel : mat.chrome;  // Main (Dec 2026, renders): brushed steel shower set and screen frame
+    const glassEdge = mat.clearGlass.clone(); glassEdge.color.setHex(0x8fc9ae); glassEdge.opacity = 0.7;
+    const shelfGlass = mat.clearGlass.clone(); shelfGlass.opacity = 0.32;  // Nagham's glass shelves
     // Main, Dec 2026 (Karim, designer's renders): his own tiles. Blue behind the WC and all round the shower, light grey
     // marble on the vanity, door and east walls and the whole floor. index.html lines every bathroom in the shared stone
     // and floors every wet room in it (guest bath, laundry too), so this room's own lining and floor are swapped here: the
@@ -886,7 +895,8 @@ export function furnish(scene, M, mat, version = "main") {
     // Kareem's Changes: the bathroom door sits 0.16 further east, so the vanity runs the whole wall (1.185, south wall
     // to the partition) and is 0.60 deep; the backlit mirror becomes a 0.80 x 0.75 mirrored medicine cabinet, 0.30
     // out from the battens, bottom 1.32 (0.46 over the counter), three glass shelves, all centred on the bowl.
-    if (version === "kareems-changes") item(0.5856, 6.6376, "E", vanity(1.005, true, 0.6, medCabinet(), heaterVanity));  // Main 29 Nov 2026 (engineer): bath 160.6 x 280.5, vanity 1.005, south wall to the partition: centre DWG y -114.9756
+    if (OWN) item(0.5856, 6.6876, "E", vanity(1.105, true, 0.6, medCabinet(), heaterVanity));  // Nagham (8 Dec 2026): niche partition 0.38 -> 0.28 (vanity-side face y 7.1401 -> 7.2401), vanity 1.005 -> 1.105 into it; basin and medicine cabinet are centred on the vanity, so they move 5 cm north with it
+    else if (version === "kareems-changes") item(0.5856, 6.6376, "E", vanity(1.005, true, 0.6, medCabinet(), heaterVanity));  // Main 29 Nov 2026 (engineer): bath 160.6 x 280.5, vanity 1.005, south wall to the partition: centre DWG y -114.9756
     else if (version === "karims-version") item(0.556, 6.6851, "E", vanity(1.1, true, 0.6, medCabinet(), heaterVanity));  // 1.10, south wall to the partition: centre DWG y -114.9281
     else item(0.556, 6.7435, "E", vanity(1.153, true));  // centre DWG y -114.8697, bowl, mixer and mirror on it
     item(1.7762, version === "kareems-changes" ? 8.9401 : 9.0201, "S", p => {  // Main 29 Nov 2026: north wall 8 cm in (bath 280.5 long). WC bay 1.3615..2.1915 = 0.83; Main: east edge +5 cm with the partition (1.3615..2.2415 = 0.88). Pan, plate and window stay (o).
@@ -911,10 +921,31 @@ export function furnish(scene, M, mat, version = "main") {
       p.box(-0.01, 0.01, 0, 2.0, 0, 0.02, steel);
       p.box(-0.01, 0.01, 0, 0.01, 0, 0.69, steel);
     });
+    if (OWN) {  // Nagham (8 Dec 2026): shower north build-out ends at the glass divider (east glass face x 1.3559, model jog moved there);
+      // tiled returns on the untiled plaster beside the window: east-wall north end (grey, continuing the east wall),
+      // the two window jambs in the reveal and the pier faces beside the window (blue, continuing the WC-bay wall).
+      const prof = steel.clone(); prof.color.setRGB(0.86, 0.87, 0.88); prof.metalness = 1; prof.roughness = 0.28;
+      item(0, 0, "S", q => {
+        // new east end face of the shower build-out, x 1.3549-1.3569, from its south face back to the WC-bay wall face
+        tiled(q.box(1.3549, 1.3569, 0, M.ceiling, -8.9311, -8.8051, mat.bathBlueTile));
+        // east wall: the north end of the grey lining (skin stops at y 8.8201), on the lining face x 2.1765
+        tiled(q.box(2.1745, 2.1763, 0, M.ceiling, -8.9361, -8.6401, mat.bathGrayTile));
+        // window jambs in the reveal (west x 1.4737, east x 2.1337), full height, blue
+        tiled(q.box(1.4739, 1.4757, 0, M.ceiling, -9.2704, -8.9381, mat.bathBlueTile));
+        tiled(q.box(2.1317, 2.1335, 0, M.ceiling, -9.2704, -8.9381, mat.bathBlueTile));
+        // north-wall pier faces beside the window (y 8.9401), west x 1.4159-1.4697 and east x 2.1377-2.1765, blue
+        tiled(q.box(1.4159, 1.4697, 0, M.ceiling, -8.9399, -8.9381, mat.bathBlueTile));
+        tiled(q.box(2.1377, 2.1765, 0, M.ceiling, -8.9399, -8.9381, mat.bathBlueTile));
+        // stainless tile-edge profile on the outside corner of the new build-out end (south-east corner)
+        q.box(1.3449, 1.3569, 0, M.ceiling, -8.8051, -8.8031, prof);
+        q.box(1.3549, 1.3569, 0, M.ceiling, -8.8171, -8.8051, prof);
+      });
+    }
     // Towel rail on the east wall, 0.29 south of the pan front (DWG y -113.725..-114.175), and three
     // champagne-bronze towel hooks at 1.30 on the 0.61 of plain wall between it and the open door leaf.
     // Main 16 Nov (Nagham): on the partition's west face, x 2.2415 (wall 2.2415-2.3515, Karim's 9 Nov position, restored in the DXF).
-    const partitionW = version === "kareems-changes" ? 2.2415 : 2.192;  // west face of the bedroom partition
+    // Nagham (8 Dec 2026): in her version the rail and hooks sit on the east wall face x 2.1915 (they were 5 cm inside the wall, on x 2.2415).
+    const partitionW = OWN ? 2.1915 : version === "kareems-changes" ? 2.2415 : 2.192;  // west face of the bedroom partition
     if (version === "kareems-changes") named(item(partitionW, 7.6632, "W", towelRail), "electric heated towel rail")  // Karim 17 Nov 2026: heated; power-towel-rail behind it;
     else item(2.192, 7.6632, "W", towelRail);
     // Kareem's (Nagham call, 25 Oct): hooks raised 15 cm, to 1.45.
@@ -929,17 +960,50 @@ export function furnish(scene, M, mat, version = "main") {
     // 4 cm porcelain slab shelves with 25.5 cm clear: finished floors 0.895 / 1.19 / 1.485, niche top 1.74, a warm
     // LED under each top. The model carves the rough slot full height (build --cut); the 1 cm stone lining plus
     // 5 mm porcelain here finish it, and porcelain fills it below, between and above (5 mm into the lining).
-    item(version === "kareems-changes" ? 0.96325 : 0.9485, 7.4601, "N", p => {  // Main 29 Nov 2026: west wall 2.96 cm in, niche stays centred. Main 31 Oct: centred on the 0.785 shower, partition face 6 cm south
+    item(OWN ? 1.00545 : version === "kareems-changes" ? 0.96325 : 0.9485, 7.4601, "N", p => {  // Main 29 Nov 2026: west wall 2.96 cm in, niche stays centred. Main 31 Oct: centred on the 0.785 shower, partition face 6 cm south
       const floors = [0.895, 1.19, 1.485], top = 1.74, t = 0.04, w = 0.335, d = 0.135, D = 0.155;
       // Main (Dec 2026, renders): its face on the shower wall blue, inside (floors, shelves, sides, back) light grey.
       const inner = mb ? mat.bathGrayTile : mat.stoneWall, face = mb ? [inner, inner, inner, inner, mat.bathBlueTile, inner] : inner;
       const box = (...a) => (mb ? tiled(p.box(...a)) : p.box(...a));
-      box(-w - 0.02, w + 0.02, 0, floors[0], -D, 0, face);                                    // solid below the first floor
-      for (const y of floors.slice(1)) box(-w - 0.02, w + 0.02, y - t, y, -D, 0, inner);      // slab shelves
-      box(-w - 0.02, w + 0.02, top, M.ceiling, -D, 0, face);                                  // above the top
-      for (const x of [-1, 1]) box(x < 0 ? -w - 0.02 : w, x < 0 ? -w : w + 0.02, floors[0], top, -D, 0, face);  // side linings to 0.67
-      box(-w, w, floors[0], top, -D, -d, inner);                                              // back lining to 0.135
-      for (const y of [...floors.slice(1).map(y => y - t), top]) p.box(-w + 0.03, w - 0.03, y - 0.015, y - 0.005, -d + 0.02, -d + 0.04, mat.ledStrip);
+      const LI = OWN ? 0.002 : 0;  // Nagham (8 Dec 2026): her side and back linings sit 2 mm into the niche, in front of the wall skin's own niche faces
+      // (west inner x 0.6704 and back y 7.3251 grey, east inner x 1.3404 BLUE): no coplanar pair, and both sides light grey.
+      const ZF = OWN ? 0.075 : 0;  // 7.5351: the finished shower face of the partition (the wall skin sits 1 cm in front of the DXF face 7.5201)  // Nagham (8 Dec 2026): the slot is carved full height, so fill it out to the partition's shower face (y 7.525) above and below the niche: wall flush, only the opening recessed
+      box(-w - 0.02, w + 0.02, 0, floors[0], -D, ZF, face);                                   // solid below the first floor
+      if (OWN) {  // Nagham (8 Dec 2026): the two shelf dividers are 1 cm clear glass (slight green tint, greener edge), top faces kept at 1.19 / 1.485
+        for (const y of floors.slice(1)) {
+          p.box(-w + LI, w - LI, y - 0.01, y, -d + 0.005, 0.058, shelfGlass);
+          p.box(-w + LI, w - LI, y - 0.01, y, 0.05, 0.058, glassEdge);                                   // green-tinted front edge
+        }
+      } else for (const y of floors.slice(1)) box(-w - 0.02, w + 0.02, y - t, y, -D, 0, inner);  // slab shelves
+      box(-w - 0.02, w + 0.02, top, M.ceiling, -D, ZF, face);                                 // above the top
+      for (const x of [-1, 1]) box(x < 0 ? -w - 0.02 : w - LI, x < 0 ? -w + LI : w + 0.02, floors[0], top, -D, ZF, face);  // side linings to 0.67 (Nagham: out to the shower face, so the frame sits on a flush wall)
+      box(-w + LI, w - LI, floors[0], top, -D, -d + LI, inner);                               // back lining to 0.135
+      for (const y of [...floors.slice(1).map(y => y - (OWN ? 0.01 : t)), top]) p.box(-w + 0.03, w - 0.03, y - 0.015, y - 0.005, -d + 0.02, -d + 0.04, mat.ledStrip);
+      if (OWN) {  // Nagham (8 Dec 2026): warm LED down both inside sides, a 1.2 cm brushed-steel frame round the opening, and full-height steel corner profiles
+        for (const x of [-1, 1]) {  // side strips, just inside the side linings, near the back
+          const a = x < 0 ? -w + LI : w - LI - 0.008, b = x < 0 ? -w + LI + 0.008 : w - LI;  // on the (2 mm proud) side lining
+          p.box(a, b, floors[0] + 0.02, top - 0.02, -d + 0.012, -d + 0.022, mat.ledStrip);
+        }
+        const F0 = 0.075, F1 = 0.0765, fw = 0.015;  // finished shower face y 7.5351, frame 1.5 mm proud, 1.5 cm face
+        // Nagham (8 Dec 2026): the frame reads as a light silver brushed-stainless picture frame, continuous mitred rectangle tight round the opening
+        const frameSteel = steel.clone(); frameSteel.color.setRGB(0.86, 0.87, 0.88); frameSteel.metalness = 1; frameSteel.roughness = 0.28;
+        const yb = floors[0], yt = top;
+        // Nagham (8 Dec 2026): flat picture frame on the shower face only, 1.5 mm proud. Its earlier 2 cm return into the recess
+        // put steel faces coplanar with the side linings and the sill / head (z-fighting flicker), so the return is gone.
+        p.box(-w - fw, -w, yb - fw, yt + fw, F0, F1, frameSteel);          // left jamb
+        p.box(w, w + fw, yb - fw, yt + fw, F0, F1, frameSteel);            // right jamb
+        p.box(-w - fw, w + fw, yt, yt + fw, F0, F1, frameSteel);           // head
+        p.box(-w - fw, w + fw, yb - fw, yb, F0, F1, frameSteel);           // sill
+        // Corner profiles at the two ends of this partition's shower face: west x 0.590 (meets the west wall), east x 1.421
+        // (local +x of this north-facing item points west, so local x = centre 1.00545 - plan x)
+        const cx = 1.00545, wl = cx - 0.5897, er = cx - 1.4209, cw = 0.012;
+        // Nagham (8 Dec 2026): full-height stainless tile-edge profiles, 1.2 cm legs, 2 mm proud, in the light silver of the niche frame
+        const cp = 0.002;
+        p.box(wl - cw, wl, 0, M.ceiling, F0, F0 + cp, frameSteel);               // west x 0.590: leg on the shower face
+        p.box(wl - cp, wl, 0, M.ceiling, F0, F0 + cw, frameSteel);               // west: leg on the west-wall return (runs north into the shower)
+        p.box(er, er + cw, 0, M.ceiling, F0, F0 + cp, frameSteel);               // east x 1.421: leg on the shower face
+        p.box(er, er + cp, 0, M.ceiling, F0 - cw, F0, frameSteel);               // east: leg on the east end return (runs south, the partition's end face)
+      }
       for (const [x, y] of [[-0.18, floors[0]], [0.16, floors[1]], [-0.1, floors[2]]]) p.model("models/mbath-bottles.glb", null, x, y, -d + 0.03, { width: 0.2 });
     });
     // Shower set on the 0.21 north build-out face: concealed thermostatic mixer and diverter on the shower's

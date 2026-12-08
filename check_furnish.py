@@ -86,8 +86,8 @@ ITEMS = [
     ('medicine cabinet', {'new-asbuilt', 'light-power-plan', 'final-electrical'}, ('outline', 0.726, 6.6851, 30.0, 80.0), 'xy', {'oakVeneer', 'mirror'}, 0.0),
     # Main, Dec 2026: the master bath restyle tiles the vanity wall grey and makes the cabinet white with steel-edged
     # mirrors (white and steel are also on the vanity below, so only the mirror leaves' width is checked)
-    ('master vanity', {'=kareems-changes'}, ('outline', 0.8857, 6.6376, 60.2, 100.5), 'y', {'bathGrayTile'}, 0.0),
-    ('medicine cabinet', {'=kareems-changes'}, ('outline', 0.7556, 6.6376, 30.0, 80.0), 'y', {'bathMirror'}, 0.0),
+    ('master vanity', {'=kareems-changes'}, ('outline', 0.8857, 6.6876, 60.2, 110.5), 'y', {'bathGrayTile'}, 0.0),  # 8 Dec 2026: partition 28, vanity 110.5
+    ('medicine cabinet', {'=kareems-changes'}, ('dashes', 0.6805, 6.6876, 15.0, 80.0), 'y', {'bathMirror'}, 0.0),  # 8 Dec 2026: 15 cm from the tile face (x 0.6055) to the door front (x 0.7555), drawn as dash pieces
     # Nagham, 8 Dec 2026: her version only. Niche partition 28, vanity 1.105 centred at y 6.6876; medicine cabinet 15 cm off the
     # wall overall (outline from the 2 cm battens, x 0.6055, to the door front, x 0.7355), drawn as dash pieces.
     ('master vanity', {'naghams-changes'}, ('outline', 0.8857, 6.6876, 60.2, 110.5), 'y', {'bathGrayTile'}, 0.0),

@@ -923,6 +923,26 @@ export function furnish(scene, M, mat, version = "main") {
       p.box(-0.01, 0.01, 0, 2.0, 0, 0.02, steel);
       p.box(-0.01, 0.01, 0, 0.01, 0, 0.69, steel);
     });
+    if (OWN) {  // Nagham (8 Dec 2026): shower north build-out ends at the glass divider (east glass face x 1.3559, model jog moved there);
+      // tiled returns on the untiled plaster beside the window: east-wall north end (grey, continuing the east wall),
+      // the two window jambs in the reveal and the pier faces beside the window (blue, continuing the WC-bay wall).
+      const prof = steel.clone(); prof.color.setRGB(0.86, 0.87, 0.88); prof.metalness = 1; prof.roughness = 0.28;
+      item(0, 0, "S", q => {
+        // new east end face of the shower build-out, x 1.3549-1.3569, from its south face back to the WC-bay wall face
+        tiled(q.box(1.3549, 1.3569, 0, M.ceiling, -8.9311, -8.8051, mat.bathBlueTile));
+        // east wall: the north end of the grey lining (skin stops at y 8.8201), on the lining face x 2.1765
+        tiled(q.box(2.1745, 2.1763, 0, M.ceiling, -8.9361, -8.6401, mat.bathGrayTile));
+        // window jambs in the reveal (west x 1.4737, east x 2.1337), full height, blue
+        tiled(q.box(1.4739, 1.4757, 0, M.ceiling, -9.2704, -8.9381, mat.bathBlueTile));
+        tiled(q.box(2.1317, 2.1335, 0, M.ceiling, -9.2704, -8.9381, mat.bathBlueTile));
+        // north-wall pier faces beside the window (y 8.9401), west x 1.4159-1.4697 and east x 2.1377-2.1765, blue
+        tiled(q.box(1.4159, 1.4697, 0, M.ceiling, -8.9399, -8.9381, mat.bathBlueTile));
+        tiled(q.box(2.1377, 2.1765, 0, M.ceiling, -8.9399, -8.9381, mat.bathBlueTile));
+        // stainless tile-edge profile on the outside corner of the new build-out end (south-east corner)
+        q.box(1.3449, 1.3569, 0, M.ceiling, -8.8051, -8.8031, prof);
+        q.box(1.3549, 1.3569, 0, M.ceiling, -8.8171, -8.8051, prof);
+      });
+    }
     // Towel rail on the east wall, 0.29 south of the pan front (DWG y -113.725..-114.175), and three
     // champagne-bronze towel hooks at 1.30 on the 0.61 of plain wall between it and the open door leaf.
     // Main 16 Nov (Nagham): on the partition's west face, x 2.2415 (wall 2.2415-2.3515, Karim's 9 Nov position, restored in the DXF).

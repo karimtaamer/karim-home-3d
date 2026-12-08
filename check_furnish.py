@@ -88,6 +88,10 @@ ITEMS = [
     # mirrors (white and steel are also on the vanity below, so only the mirror leaves' width is checked)
     ('master vanity', {'=kareems-changes'}, ('outline', 0.8857, 6.6376, 60.2, 100.5), 'y', {'bathGrayTile'}, 0.0),
     ('medicine cabinet', {'=kareems-changes'}, ('outline', 0.7556, 6.6376, 30.0, 80.0), 'y', {'bathMirror'}, 0.0),
+    # Nagham, 8 Dec 2026: her version only. Niche partition 28, vanity 1.105 centred at y 6.6876; medicine cabinet 15 cm off the
+    # wall overall (outline from the 2 cm battens, x 0.6055, to the door front, x 0.7355), drawn as dash pieces.
+    ('master vanity', {'naghams-changes'}, ('outline', 0.8857, 6.6876, 60.2, 110.5), 'y', {'bathGrayTile'}, 0.0),
+    ('medicine cabinet', {'naghams-changes'}, ('dashes', 0.6705, 6.6876, 13.0, 80.0), 'y', {'bathMirror'}, 0.0),
 ]
 
 # A stand-in for three.js: real transforms and box sizes, everything else a do-nothing proxy.
@@ -200,15 +204,25 @@ def plan_box(e):
     return b.extmin.x - ORIGIN[0], b.extmax.x - ORIGIN[0], b.extmin.y - ORIGIN[1], b.extmax.y - ORIGIN[1]
 
 
+NAGHAM_REPLACES = {'master vanity', 'medicine cabinet'}
+
+
 def dwg_box(msp, src):
     if src[0] == 'block':
         e = msp.query(f'INSERT[name=="{src[1]}"]')
         return plan_box(e[0]) if e else None
     _, sx, sy, w, d = src
     best = None
-    for e in msp.query('LWPOLYLINE[layer=="2furni"]'):
-        if not e.closed and len(e) < 4:
-            continue
+    cands = [e for e in msp.query('LWPOLYLINE[layer=="2furni"]') if e.closed or len(e) >= 4]
+    if src[0] == 'dashes':  # Nagham, 8 Dec 2026: her medicine-cabinet outline is drawn as separate dash pieces
+        segs = [e for e in msp.query('LWPOLYLINE[layer=="2furni"]') if not e.closed and len(e) == 2]
+        near = [e for e in segs if all(abs(c - s_) < 0.6 for c, s_ in
+                zip(((plan_box(e)[0] + plan_box(e)[1]) / 2, (plan_box(e)[2] + plan_box(e)[3]) / 2), (sx, sy)))]
+        if near:
+            bs = [plan_box(e) for e in near]
+            return min(b[0] for b in bs), max(b[1] for b in bs), min(b[2] for b in bs), max(b[3] for b in bs)
+        return None
+    for e in cands:
         b = plan_box(e)
         cx, cy = (b[0] + b[1]) / 2, (b[2] + b[3]) / 2
         err = abs((b[1] - b[0]) * 100 - w) + abs((b[3] - b[2]) * 100 - d) + 100 * (abs(cx - sx) + abs(cy - sy))
@@ -229,7 +243,11 @@ def main():
     chk = 'kareems-changes' if a.version == 'naghams-changes' else a.version  # Nagham's version is Main's since 8 Dec 2026: Main's items, exactly
     for name, versions, src, axes, mats, margin in ITEMS:
         if chk != a.version:
-            if versions and chk not in versions and '=' + chk not in versions:
+            # Nagham's own entries (8 Dec 2026) for the items she changed; Main's entries for those items are skipped for her
+            own = bool(versions) and 'naghams-changes' in versions and name in NAGHAM_REPLACES
+            if not own and versions and chk not in versions and '=' + chk not in versions:
+                continue
+            if name in NAGHAM_REPLACES and not own:
                 continue
         elif versions and a.version not in versions and '=' + a.version not in versions and SAME_AS.get(a.version, '') not in versions:
             continue

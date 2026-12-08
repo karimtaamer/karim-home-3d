@@ -599,7 +599,9 @@ export function furnish(scene, M, mat, version = "main") {
   const medCabinet = (w = 0.8, y0 = 1.32, y1 = 2.07, shelves = 3, open = 0) => vanityPart => {
     const c = new THREE.Group(), p = part(c), leaves = [];
     vanityPart.g.add(c);
-    const h = w / 2, b = 0.02, f = version === "karims-version" ? 0.185 : 0.285, t = 0.018;  // back on the battens, carcass front edge, board
+    const h = w / 2, b = 0.02, t = 0.018;  // back on the battens, carcass front edge, board
+    // Nagham (8 Dec 2026): her medicine cabinet is 15 cm off the wall overall: 11.5 cm to the carcass front + 3 mm gap + 3.2 cm mirrored doors
+    const f = OWN ? 0.115 : version === "karims-version" ? 0.185 : 0.285;
     // Main (Dec 2026): a light cabinet, white inside and out, its leaves a clear silver mirror in a brushed steel edge.
     const carcass = mb ? mat.bathWhiteTop : mat.oakVeneer, edge = mb ? mat.brushedNickel : mat.oakVeneer, glass = mb ? mat.bathMirror : mat.mirror;
     p.box(-h - 0.02, h + 0.02, y0 - 0.02, y1 + 0.02, b, b + 0.006, mat.ledStrip, 0.02);  // halo
@@ -936,12 +938,12 @@ export function furnish(scene, M, mat, version = "main") {
     // 4 cm porcelain slab shelves with 25.5 cm clear: finished floors 0.895 / 1.19 / 1.485, niche top 1.74, a warm
     // LED under each top. The model carves the rough slot full height (build --cut); the 1 cm stone lining plus
     // 5 mm porcelain here finish it, and porcelain fills it below, between and above (5 mm into the lining).
-    item(version === "kareems-changes" ? 0.96325 : 0.9485, 7.4601, "N", p => {  // Main 29 Nov 2026: west wall 2.96 cm in, niche stays centred. Main 31 Oct: centred on the 0.785 shower, partition face 6 cm south
+    item(OWN ? 1.00545 : version === "kareems-changes" ? 0.96325 : 0.9485, 7.4601, "N", p => {  // Main 29 Nov 2026: west wall 2.96 cm in, niche stays centred. Main 31 Oct: centred on the 0.785 shower, partition face 6 cm south
       const floors = [0.895, 1.19, 1.485], top = 1.74, t = 0.04, w = 0.335, d = 0.135, D = 0.155;
       // Main (Dec 2026, renders): its face on the shower wall blue, inside (floors, shelves, sides, back) light grey.
       const inner = mb ? mat.bathGrayTile : mat.stoneWall, face = mb ? [inner, inner, inner, inner, mat.bathBlueTile, inner] : inner;
       const box = (...a) => (mb ? tiled(p.box(...a)) : p.box(...a));
-      const ZF = OWN ? 0.065 : 0;  // Nagham (8 Dec 2026): the slot is carved full height, so fill it out to the partition's shower face (y 7.525) above and below the niche: wall flush, only the opening recessed
+      const ZF = OWN ? 0.075 : 0;  // 7.5351: the finished shower face of the partition (the wall skin sits 1 cm in front of the DXF face 7.5201)  // Nagham (8 Dec 2026): the slot is carved full height, so fill it out to the partition's shower face (y 7.525) above and below the niche: wall flush, only the opening recessed
       box(-w - 0.02, w + 0.02, 0, floors[0], -D, ZF, face);                                   // solid below the first floor
       if (OWN) {  // Nagham (8 Dec 2026): the two shelf dividers are 1 cm clear glass (slight green tint, greener edge), top faces kept at 1.19 / 1.485
         for (const y of floors.slice(1)) {
@@ -950,7 +952,7 @@ export function furnish(scene, M, mat, version = "main") {
         }
       } else for (const y of floors.slice(1)) box(-w - 0.02, w + 0.02, y - t, y, -D, 0, inner);  // slab shelves
       box(-w - 0.02, w + 0.02, top, M.ceiling, -D, ZF, face);                                 // above the top
-      for (const x of [-1, 1]) box(x < 0 ? -w - 0.02 : w, x < 0 ? -w : w + 0.02, floors[0], top, -D, 0, face);  // side linings to 0.67
+      for (const x of [-1, 1]) box(x < 0 ? -w - 0.02 : w, x < 0 ? -w : w + 0.02, floors[0], top, -D, ZF, face);  // side linings to 0.67 (Nagham: out to the shower face, so the frame sits on a flush wall)
       box(-w, w, floors[0], top, -D, -d, inner);                                              // back lining to 0.135
       for (const y of [...floors.slice(1).map(y => y - (OWN ? 0.01 : t)), top]) p.box(-w + 0.03, w - 0.03, y - 0.015, y - 0.005, -d + 0.02, -d + 0.04, mat.ledStrip);
       if (OWN) {  // Nagham (8 Dec 2026): warm LED down both inside sides, a 1.2 cm brushed-steel frame round the opening, and full-height steel corner profiles
@@ -958,19 +960,24 @@ export function furnish(scene, M, mat, version = "main") {
           const a = x < 0 ? -w : w - 0.008, b = x < 0 ? -w + 0.008 : w;
           p.box(a, b, floors[0] + 0.02, top - 0.02, -d + 0.012, -d + 0.022, mat.ledStrip);
         }
-        const F0 = 0.065, F1 = 0.0665, fw = 0.012;  // opening plane (north face of the partition, y 7.525), frame 1.5 mm proud, 1.2 cm face
+        const F0 = 0.075, F1 = 0.0765, fw = 0.015;  // finished shower face y 7.5351, frame 1.5 mm proud, 1.5 cm face
+        // Nagham (8 Dec 2026): the frame reads as a light silver brushed-stainless picture frame, continuous mitred rectangle tight round the opening
+        const frameSteel = steel.clone(); frameSteel.color.setRGB(0.86, 0.87, 0.88); frameSteel.metalness = 1; frameSteel.roughness = 0.28;
         const yb = floors[0], yt = top;
-        p.box(-w - fw, -w, yb - fw, yt + fw, F0, F1, steel);          // left jamb
-        p.box(w, w + fw, yb - fw, yt + fw, F0, F1, steel);            // right jamb
-        p.box(-w - fw, w + fw, yt, yt + fw, F0, F1, steel);           // head
-        p.box(-w - fw, w + fw, yb - fw, yb, F0, F1, steel);           // sill
+        // each side reaches 2 cm back into the recess so the frame wraps the opening edge instead of floating in front of it
+        p.box(-w - fw, -w, yb - fw, yt + fw, -0.02, F1, frameSteel);          // left jamb
+        p.box(w, w + fw, yb - fw, yt + fw, -0.02, F1, frameSteel);            // right jamb
+        p.box(-w - fw, w + fw, yt, yt + fw, -0.02, F1, frameSteel);           // head
+        p.box(-w - fw, w + fw, yb - fw, yb, -0.02, F1, frameSteel);           // sill
         // Corner profiles at the two ends of this partition's shower face: west x 0.590 (meets the west wall), east x 1.421
-        // (local +x of this north-facing item points west, so local x = centre 0.96325 - plan x)
-        const cx = 0.96325, wl = cx - 0.5897, er = cx - 1.4209, cw = 0.012;
-        p.box(wl - cw, wl, 0, M.ceiling, F0, F0 + 0.004, steel);                 // west x 0.590: leg on the shower face
-        p.box(wl - 0.004, wl, 0, M.ceiling, F0, F0 + cw, steel);                 // west: leg on the west-wall return (runs north into the shower)
-        p.box(er, er + cw, 0, M.ceiling, F0, F0 + 0.004, steel);                 // east x 1.421: leg on the shower face
-        p.box(er, er + 0.004, 0, M.ceiling, F0 - cw, F0, steel);                 // east: leg on the east end return (runs south, the partition's end face)
+        // (local +x of this north-facing item points west, so local x = centre 1.00545 - plan x)
+        const cx = 1.00545, wl = cx - 0.5897, er = cx - 1.4209, cw = 0.012;
+        // Nagham (8 Dec 2026): full-height stainless tile-edge profiles, 1.2 cm legs, 2 mm proud, in the light silver of the niche frame
+        const cp = 0.002;
+        p.box(wl - cw, wl, 0, M.ceiling, F0, F0 + cp, frameSteel);               // west x 0.590: leg on the shower face
+        p.box(wl - cp, wl, 0, M.ceiling, F0, F0 + cw, frameSteel);               // west: leg on the west-wall return (runs north into the shower)
+        p.box(er, er + cw, 0, M.ceiling, F0, F0 + cp, frameSteel);               // east x 1.421: leg on the shower face
+        p.box(er, er + cp, 0, M.ceiling, F0 - cw, F0, frameSteel);               // east: leg on the east end return (runs south, the partition's end face)
       }
       for (const [x, y] of [[-0.18, floors[0]], [0.16, floors[1]], [-0.1, floors[2]]]) p.model("models/mbath-bottles.glb", null, x, y, -d + 0.03, { width: 0.2 });
     });

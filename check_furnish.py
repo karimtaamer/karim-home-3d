@@ -91,7 +91,7 @@ ITEMS = [
     # Nagham, 8 Dec 2026: her version only. Niche partition 28, vanity 1.105 centred at y 6.6876; medicine cabinet 15 cm off the
     # wall overall (outline from the 2 cm battens, x 0.6055, to the door front, x 0.7355), drawn as dash pieces.
     ('master vanity', {'naghams-changes'}, ('outline', 0.8857, 6.6876, 60.2, 110.5), 'y', {'bathGrayTile'}, 0.0),
-    ('medicine cabinet', {'naghams-changes'}, ('dashes', 0.6605, 6.6876, 15.0, 80.0), 'y', {'bathMirror'}, 0.0),  # outline from the wall face x 0.5855 to the door front x 0.7355
+    ('medicine cabinet', {'naghams-changes'}, ('dashes', 0.6805, 6.6876, 15.0, 80.0), 'y', {'bathMirror'}, 0.0),  # outline from the wall face x 0.5855 to the door front x 0.7355
 ]
 
 # A stand-in for three.js: real transforms and box sizes, everything else a do-nothing proxy.

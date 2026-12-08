@@ -599,29 +599,33 @@ export function furnish(scene, M, mat, version = "main") {
   const medCabinet = (w = 0.8, y0 = 1.32, y1 = 2.07, shelves = 3, open = 0) => vanityPart => {
     const c = new THREE.Group(), p = part(c), leaves = [];
     vanityPart.g.add(c);
-    const h = w / 2, b = 0.02, t = 0.018;  // back on the battens, carcass front edge, board
-    // Nagham (8 Dec 2026): her medicine cabinet is 15 cm off the wall overall: 11.5 cm to the carcass front + 3 mm gap + 3.2 cm mirrored doors
-    const f = OWN ? 0.115 : version === "karims-version" ? 0.185 : 0.285;
+    const h = w / 2, t = 0.018;  // back on the battens, carcass front edge, board
+    // Nagham (8 Dec 2026): her medicine cabinet is 15 cm from the finished tile face (2 cm off the wall line, z 0.02) to the door front (z 0.17):
+    // 0.6 cm back panel + 12.5 cm inside to the carcass front + 1 mm gap + 1.4 cm door board + 0.4 cm mirror (doors 1.8 cm)
+    const b = 0.02;  // back on the finished tile face
+    const bt = OWN ? 0.006 : 0.012;  // back panel
+    const f = OWN ? 0.151 : version === "karims-version" ? 0.185 : 0.285;
+    const dg = OWN ? 0.001 : 0.003, d1 = OWN ? 0.014 : 0.026, d2 = OWN ? 0.018 : 0.032;  // leaf gap, board front, mirror front
     // Main (Dec 2026): a light cabinet, white inside and out, its leaves a clear silver mirror in a brushed steel edge.
     const carcass = mb ? mat.bathWhiteTop : mat.oakVeneer, edge = mb ? mat.brushedNickel : mat.oakVeneer, glass = mb ? mat.bathMirror : mat.mirror;
     p.box(-h - 0.02, h + 0.02, y0 - 0.02, y1 + 0.02, b, b + 0.006, mat.ledStrip, 0.02);  // halo
-    p.box(-h, h, y0, y1, b, b + 0.012, mb ? mat.bathWhiteTop : honeyOak);                // back, 25.3 cm to the front edge
+    p.box(-h, h, y0, y1, b, b + bt, mb ? mat.bathWhiteTop : honeyOak);                // back
     for (const s of [-1, 1]) p.box(s < 0 ? -h : h - t, s < 0 ? -h + t : h, y0, y1, b, f, carcass);  // sides
     for (const y of [y0, y1 - t]) p.box(-h, h, y, y + t, b, f, carcass);                    // bottom and top
     const bay = (y1 - y0 - 2 * t) / (shelves + 1);
     for (let k = 0; k <= shelves; k++) {
       const y = y0 + t + k * bay;  // the bottom, then each 8 mm glass shelf
-      if (k) p.box(-h + t, h - t, y - 0.008, y, b + 0.012, f - 0.01, mat.clearGlass);
+      if (k) p.box(-h + t, h - t, y - 0.008, y, b + bt, f - 0.01, mat.clearGlass);
       p.model("models/mbath-bottles.glb", null, k % 2 ? 0.1 : -0.1, y, b + 0.05, { width: 0.3 });
     }
     p.box(-h + 0.03, h - 0.03, y0 - 0.006, y0, f - 0.05, f - 0.02, mat.ledStrip);           // under-cabinet strip
     for (const s of [-1, 1]) {  // leaves: 26 mm oak-edged board with a 6 mm mirror, 3 mm clear of the carcass
       const g = new THREE.Group(), q = part(g);
-      g.position.set(s * h, 0, f + 0.003);
+      g.position.set(s * h, 0, f + dg);
       g.rotation.y = s * open * Math.PI / 180;
       p.g.add(g);
-      q.box(s < 0 ? 0 : -h + 0.0015, s < 0 ? h - 0.0015 : 0, y0, y1, 0, 0.026, edge);
-      q.box(s < 0 ? 0.003 : -h + 0.0045, s < 0 ? h - 0.0045 : -0.003, y0 + 0.003, y1 - 0.003, 0.026, 0.032, glass);
+      q.box(s < 0 ? 0 : -h + 0.0015, s < 0 ? h - 0.0015 : 0, y0, y1, 0, d1, edge);
+      q.box(s < 0 ? 0.003 : -h + 0.0045, s < 0 ? h - 0.0045 : -0.003, y0 + 0.003, y1 - 0.003, d1, d2, glass);
       leaves.push({ obj: g, axis: "y", open: s * 105 * Math.PI / 180 });  // the same sign as `open`: free edges swing out (+z)
     }
     c.userData.openable = { id: "medicine-cabinet", label: "Medicine cabinet", leaves, anchor: new THREE.Vector3(0, (y0 + y1) / 2, f + 0.06),

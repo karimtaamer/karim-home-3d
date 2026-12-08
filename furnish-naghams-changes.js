@@ -67,6 +67,7 @@ function splitLining(geo, y0, blue) {
 const FACING = { S: 0, E: Math.PI / 2, N: Math.PI, W: -Math.PI / 2 };
 
 export function furnish(scene, M, mat, version = "main") {
+  const OWN = version === "naghams-changes";  // true only for Nagham's own view (read before the alias below): her own fixes live behind it
   if (version === "naghams-changes") version = "kareems-changes";  // a copy of Main: run Main's branches
   const root = new THREE.Group();
   const ceilingBits = new THREE.Group();  // shown only with the ceiling (downlights, grilles)
@@ -916,7 +917,8 @@ export function furnish(scene, M, mat, version = "main") {
     // Towel rail on the east wall, 0.29 south of the pan front (DWG y -113.725..-114.175), and three
     // champagne-bronze towel hooks at 1.30 on the 0.61 of plain wall between it and the open door leaf.
     // Main 16 Nov (Nagham): on the partition's west face, x 2.2415 (wall 2.2415-2.3515, Karim's 9 Nov position, restored in the DXF).
-    const partitionW = version === "kareems-changes" ? 2.2415 : 2.192;  // west face of the bedroom partition
+    // Nagham (8 Dec 2026): in her version the rail and hooks sit on the east wall face x 2.1915 (they were 5 cm inside the wall, on x 2.2415).
+    const partitionW = OWN ? 2.1915 : version === "kareems-changes" ? 2.2415 : 2.192;  // west face of the bedroom partition
     if (version === "kareems-changes") named(item(partitionW, 7.6632, "W", towelRail), "electric heated towel rail")  // Karim 17 Nov 2026: heated; power-towel-rail behind it;
     else item(2.192, 7.6632, "W", towelRail);
     // Kareem's (Nagham call, 25 Oct): hooks raised 15 cm, to 1.45.

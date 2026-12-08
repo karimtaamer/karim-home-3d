@@ -943,32 +943,35 @@ export function furnish(scene, M, mat, version = "main") {
       // Main (Dec 2026, renders): its face on the shower wall blue, inside (floors, shelves, sides, back) light grey.
       const inner = mb ? mat.bathGrayTile : mat.stoneWall, face = mb ? [inner, inner, inner, inner, mat.bathBlueTile, inner] : inner;
       const box = (...a) => (mb ? tiled(p.box(...a)) : p.box(...a));
+      const LI = OWN ? 0.002 : 0;  // Nagham (8 Dec 2026): her side and back linings sit 2 mm into the niche, in front of the wall skin's own niche faces
+      // (west inner x 0.6704 and back y 7.3251 grey, east inner x 1.3404 BLUE): no coplanar pair, and both sides light grey.
       const ZF = OWN ? 0.075 : 0;  // 7.5351: the finished shower face of the partition (the wall skin sits 1 cm in front of the DXF face 7.5201)  // Nagham (8 Dec 2026): the slot is carved full height, so fill it out to the partition's shower face (y 7.525) above and below the niche: wall flush, only the opening recessed
       box(-w - 0.02, w + 0.02, 0, floors[0], -D, ZF, face);                                   // solid below the first floor
       if (OWN) {  // Nagham (8 Dec 2026): the two shelf dividers are 1 cm clear glass (slight green tint, greener edge), top faces kept at 1.19 / 1.485
         for (const y of floors.slice(1)) {
-          p.box(-w, w, y - 0.01, y, -d + 0.005, 0.058, shelfGlass);
-          p.box(-w, w, y - 0.01, y, 0.05, 0.058, glassEdge);                                   // green-tinted front edge
+          p.box(-w + LI, w - LI, y - 0.01, y, -d + 0.005, 0.058, shelfGlass);
+          p.box(-w + LI, w - LI, y - 0.01, y, 0.05, 0.058, glassEdge);                                   // green-tinted front edge
         }
       } else for (const y of floors.slice(1)) box(-w - 0.02, w + 0.02, y - t, y, -D, 0, inner);  // slab shelves
       box(-w - 0.02, w + 0.02, top, M.ceiling, -D, ZF, face);                                 // above the top
-      for (const x of [-1, 1]) box(x < 0 ? -w - 0.02 : w, x < 0 ? -w : w + 0.02, floors[0], top, -D, ZF, face);  // side linings to 0.67 (Nagham: out to the shower face, so the frame sits on a flush wall)
-      box(-w, w, floors[0], top, -D, -d, inner);                                              // back lining to 0.135
+      for (const x of [-1, 1]) box(x < 0 ? -w - 0.02 : w - LI, x < 0 ? -w + LI : w + 0.02, floors[0], top, -D, ZF, face);  // side linings to 0.67 (Nagham: out to the shower face, so the frame sits on a flush wall)
+      box(-w + LI, w - LI, floors[0], top, -D, -d + LI, inner);                               // back lining to 0.135
       for (const y of [...floors.slice(1).map(y => y - (OWN ? 0.01 : t)), top]) p.box(-w + 0.03, w - 0.03, y - 0.015, y - 0.005, -d + 0.02, -d + 0.04, mat.ledStrip);
       if (OWN) {  // Nagham (8 Dec 2026): warm LED down both inside sides, a 1.2 cm brushed-steel frame round the opening, and full-height steel corner profiles
         for (const x of [-1, 1]) {  // side strips, just inside the side linings, near the back
-          const a = x < 0 ? -w : w - 0.008, b = x < 0 ? -w + 0.008 : w;
+          const a = x < 0 ? -w + LI : w - LI - 0.008, b = x < 0 ? -w + LI + 0.008 : w - LI;  // on the (2 mm proud) side lining
           p.box(a, b, floors[0] + 0.02, top - 0.02, -d + 0.012, -d + 0.022, mat.ledStrip);
         }
         const F0 = 0.075, F1 = 0.0765, fw = 0.015;  // finished shower face y 7.5351, frame 1.5 mm proud, 1.5 cm face
         // Nagham (8 Dec 2026): the frame reads as a light silver brushed-stainless picture frame, continuous mitred rectangle tight round the opening
         const frameSteel = steel.clone(); frameSteel.color.setRGB(0.86, 0.87, 0.88); frameSteel.metalness = 1; frameSteel.roughness = 0.28;
         const yb = floors[0], yt = top;
-        // each side reaches 2 cm back into the recess so the frame wraps the opening edge instead of floating in front of it
-        p.box(-w - fw, -w, yb - fw, yt + fw, -0.02, F1, frameSteel);          // left jamb
-        p.box(w, w + fw, yb - fw, yt + fw, -0.02, F1, frameSteel);            // right jamb
-        p.box(-w - fw, w + fw, yt, yt + fw, -0.02, F1, frameSteel);           // head
-        p.box(-w - fw, w + fw, yb - fw, yb, -0.02, F1, frameSteel);           // sill
+        // Nagham (8 Dec 2026): flat picture frame on the shower face only, 1.5 mm proud. Its earlier 2 cm return into the recess
+        // put steel faces coplanar with the side linings and the sill / head (z-fighting flicker), so the return is gone.
+        p.box(-w - fw, -w, yb - fw, yt + fw, F0, F1, frameSteel);          // left jamb
+        p.box(w, w + fw, yb - fw, yt + fw, F0, F1, frameSteel);            // right jamb
+        p.box(-w - fw, w + fw, yt, yt + fw, F0, F1, frameSteel);           // head
+        p.box(-w - fw, w + fw, yb - fw, yb, F0, F1, frameSteel);           // sill
         // Corner profiles at the two ends of this partition's shower face: west x 0.590 (meets the west wall), east x 1.421
         // (local +x of this north-facing item points west, so local x = centre 1.00545 - plan x)
         const cx = 1.00545, wl = cx - 0.5897, er = cx - 1.4209, cw = 0.012;

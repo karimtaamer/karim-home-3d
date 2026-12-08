@@ -28,7 +28,7 @@ MODELS = {'naghams-changes': 'model-naghams-changes.js', 'kareems-changes': 'mod
           'karims-version': 'model-karims-version.js', 'new-asbuilt': 'model-new-asbuilt.js',
           'light-power-plan': 'model-light-power-plan.js', 'final-electrical': 'model-final-electrical.js'}
 # New As-built (16 Nov 2026), the Light and Power Plan and Final Electrical (23 Nov 2026) are copies of Main: their pieces are
-# checked as Main's.
+# checked as Main's. Nagham's version is a full copy of Main since 8 Dec 2026 and is checked as exactly Main (see `chk` in main()).
 SAME_AS = {'new-asbuilt': 'kareems-changes', 'light-power-plan': 'kareems-changes', 'final-electrical': 'kareems-changes'}
 
 # name, versions (None = all), DWG source, axes to check, 3D materials, margin (m, or (x, y)) round the outline.
@@ -226,8 +226,12 @@ def main():
     boxes = boxes_3d(a.version)
     flags = 0
     print(f'{a.dxf} / furnish-{a.version}.js, cm: DWG size @ centre vs 3D size @ centre')
+    chk = 'kareems-changes' if a.version == 'naghams-changes' else a.version  # Nagham's version is Main's since 8 Dec 2026: Main's items, exactly
     for name, versions, src, axes, mats, margin in ITEMS:
-        if versions and a.version not in versions and '=' + a.version not in versions and SAME_AS.get(a.version, '') not in versions:
+        if chk != a.version:
+            if versions and chk not in versions and '=' + chk not in versions:
+                continue
+        elif versions and a.version not in versions and '=' + a.version not in versions and SAME_AS.get(a.version, '') not in versions:
             continue
         b = dwg_box(msp, src)
         if b is None:

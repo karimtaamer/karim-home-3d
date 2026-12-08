@@ -74,6 +74,9 @@ WORDS.push(...WORDS.filter(w => w[3] === "kareems-changes").map(([x, y, word]) =
 WORDS.push(...WORDS.filter(w => w[3] === "kareems-changes").map(([x, y, word]) => [x, y, word, "light-power-plan"]));
 // Final Electrical (final-electrical, 23 Nov 2026) is a copy of the Light and Power Plan: the same words.
 WORDS.push(...WORDS.filter(w => w[3] === "kareems-changes").map(([x, y, word]) => [x, y, word, "final-electrical"]));
+// Nagham's version (naghams-changes) was synced to Main on 8 Dec 2026: it drops its own words and takes Main's.
+WORDS.splice(0, WORDS.length, ...WORDS.filter(w => w[3] !== "naghams-changes"));
+WORDS.push(...WORDS.filter(w => w[3] === "kareems-changes").map(([x, y, word]) => [x, y, word, "naghams-changes"]));
 
 // The word for a furniture group (a direct child of furnish's root) in this plan version, or null.
 export function wordFor(group, version) {

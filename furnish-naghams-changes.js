@@ -1,6 +1,7 @@
-// Main (plan version "kareems-changes") only. Every version has its own furnish-<version>.js since 26 Oct 2026, so nothing
-// here reaches another version. The `version === "..."` checks are left from when all versions shared one file:
-// only the branches that run for "kareems-changes" matter.
+// Nagham's version (plan version "naghams-changes") only: a copy of Main's furnish-kareems-changes.js (synced 8 Dec 2026, Main 29d6912).
+// Every version has its own furnish-<version>.js, so nothing here reaches another version. Her previous furnish is in git
+// tag backup/naghams-changes-pre-sync-2026-12-08. The `version === "..."` checks are left from when all versions shared one
+// file: furnish() runs this file as "kareems-changes" (see its first line), so only the branches that run for it matter.
 // Furniture, joinery and fittings, room by room. Positions are plan metres in model.js's frame
 // (x east, y north, origin at the DWG plan's corner): taken from the DWG furniture layer where
 // it has the piece, otherwise standard sizes fitted to the room as the Notion renders show it.
@@ -36,13 +37,56 @@ function metreUVs(g) {
   return g;
 }
 
+// A room lining (index.html's extruded skin, x plan x, z -plan y, y up from base y0) re-cut into two material groups:
+// 0 for faces where blue(x, y, nx, ny) (plan metres, face centre and normal) is false, 1 where it's true. Wall faces get
+// UVs in metres along the wall and up from the floor, so tile joints run level from it.
+function splitLining(geo, y0, blue) {
+  const pos = geo.attributes.position, nrm = geo.attributes.normal, sets = [[], []];
+  for (let i = 0; i < pos.count; i += 3) {
+    const x = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3, y = -(pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3;
+    sets[Math.abs(nrm.getY(i)) < 0.5 && blue(x, y, nrm.getX(i), -nrm.getZ(i)) ? 1 : 0].push(i);
+  }
+  const P = [], N = [], U = [];
+  for (const set of sets) for (const i of set) for (let k = i; k < i + 3; k++) {
+    P.push(pos.getX(k), pos.getY(k), pos.getZ(k));
+    N.push(nrm.getX(k), nrm.getY(k), nrm.getZ(k));
+    const ax = Math.abs(nrm.getX(k)), ay = Math.abs(nrm.getY(k)), az = Math.abs(nrm.getZ(k));
+    if (ay > ax && ay > az) U.push(pos.getX(k), -pos.getZ(k));
+    else U.push(ax > az ? -pos.getZ(k) : pos.getX(k), pos.getY(k) + y0);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2));
+  g.addGroup(0, sets[0].length * 3, 0);
+  g.addGroup(sets[0].length * 3, sets[1].length * 3, 1);
+  geo.dispose();
+  return g;
+}
+
 const FACING = { S: 0, E: Math.PI / 2, N: Math.PI, W: -Math.PI / 2 };
 
 export function furnish(scene, M, mat, version = "main") {
-  // Exact visual copy of Main: this view must run every Main (kareems-changes) furniture branch.
-  if (version === "naghams-changes") version = "kareems-changes";
+  if (version === "naghams-changes") version = "kareems-changes";  // a copy of Main: run Main's branches
   const root = new THREE.Group();
   const ceilingBits = new THREE.Group();  // shown only with the ceiling (downlights, grilles)
+  // Curtain pockets (Karim 7 Nov 2026), sized to the opening below (not wall to wall), as the dining render: the slot runs
+  // past each side of the glass by the curtain's stack-back (0.35 for openings under 1.5 m, 0.40 over; the reception
+  // window 0.363 to stop at the dining boundary), 0.15 wide (double track: curtain + sheer) and 0.15 deep, a warm LED
+  // strip at its top on the room side. Curtains are 0.45 stacks that sit inside the run and overlap the glass ~0.1.
+  // index.html cuts each rect out of the plasterboard ceiling. rect [x0, y0, x1, y1], along: long axis, wall: "-"/"+".
+  const POCKET = 0.15, CT = 2.74, CH = CT - 0.01, CY = 0.01 + CH / 2, CZ = 0.10, SZ = 0.04;  // depth; curtain top/height/centre; curtain / sheer off the wall
+  const pockets = [
+    { rect: [2.945, 1.54, 3.095, 3.45], along: "y", wall: "-", depth: POCKET },     // living-room window 1.89-3.10 (+0.35 each side)
+    { rect: [3.118, 8.865, 5.078, 9.015], along: "x", wall: "+", depth: POCKET },   // bedroom window 3.468-4.728 (+0.35)
+    // East wall (Karim 11 Nov 2026): one continuous slot from the reception window (3.135-5.195, +0.363) to the dining
+    // slider (6.24-7.979, +0.40); the ceiling block between them is gone. The divider slot opens into it (open).
+    { rect: [21.062, 2.772, 21.212, 8.379], along: "y", wall: "+", depth: POCKET, open: [{ at: "x0", from: 5.591, to: 5.711 }] },
+    { rect: [16.025, 9.124, 17.884, 9.274], along: "x", wall: "+", depth: POCKET }, // dining window 16.375-17.534 (+0.35); 29 Nov 2026: on the straightened north wall (y 9.2905, hall 7.22)
+    // Reception / dining divider (Karim 11 Nov 2026): column face (x 17.542) into the east wall slot (21.062), flush with
+    // the column's north face (y 5.711). 0.12 wide x 0.12 deep: one track (the window slots hold two). LED on the reception side.
+    { rect: [17.542, 5.591, 21.062, 5.711], along: "x", wall: "+", depth: 0.12, open: [{ at: "x1", from: 5.591, to: 5.711 }] },
+  ];
   scene.add(root, ceilingBits);
   // Karim's version (karims-version) split from Main (kareems-changes) on 26 Oct 2026 as a copy of it: it runs every
   // ["kareems-changes", "karims-version"].includes(version) branch, but not Main's 26 Oct laundry/WC partition (version === "kareems-changes" alone).
@@ -50,9 +94,11 @@ export function furnish(scene, M, mat, version = "main") {
   // Guest WC: hinged on the west jamb (Karim 25 Oct, opens toward the shower, not the vanity; was the east jamb 13.965).
   // Main, Karim 26 Oct (Karim's version keeps the old numbers): the laundry/WC partition is 0.202 west (laundry 1.06 clear, WC bath zone 0.95, entrance 1.00 to the
   // vanity); the WC door's west jamb follows the bath edge 0.154 west (leaf 0.84, 83 cm clear), the laundry door the wall.
+  // Main, site measurements (20 Nov 2026): the WC door is 84 brick to brick, east jamb kept, so the west jamb and hinge
+  // sit 0.114 east (13.235) and the leaf is 0.73.
   // Passage door = the laundry door, opening inwards into the laundry (doorsAsDrawn).
   // Corridor -> dining (batch 25 Oct): the new door on the guest WC's south-east corner, opening into the dining area.
-  if (["kareems-changes", "karims-version"].includes(version)) for (const [dId, dLabel, dx0, dy0, dTol] of [["guest-wc-door", "Guest toilet door", version === "kareems-changes" ? 13.115 : 13.275, 6.893, 0.05], ["passage-door", "Passage door", version === "kareems-changes" ? 11.845 : 12.0976, 6.7958, 0.25], ["dining-door", "Dining door", 14.755, 6.743, 0.05]]) {
+  if (["kareems-changes", "karims-version"].includes(version)) for (const [dId, dLabel, dx0, dy0, dTol] of [["guest-wc-door", "Guest toilet door", version === "kareems-changes" ? 13.235 : 13.275, 6.893, 0.05], ["passage-door", "Passage door", version === "kareems-changes" ? 11.845 : 12.0976, 6.7958, 0.25], ["dining-door", "Dining door", 14.755, 6.743, 0.05]]) {
     const swing = (M.swings || []).find(s => Math.hypot(s.hinge[0] - dx0, s.hinge[1] - dy0) < dTol);
     if (swing) {
       const [hx, hy] = swing.hinge;
@@ -118,11 +164,8 @@ export function furnish(scene, M, mat, version = "main") {
   // Move and Resize deletes: "x,y,facing" keys, one version-guarded line each.
   const REMOVED = new Set();
   // Move and Resize (move_tool.py) for pieces a loop or shared code places, which have no line of their own to change:
-  // "x,y,facing" as the code places them -> [x, y, across, out(, up, lift(, turn))] where they go instead (up: height scale,
+  // "x,y,facing" as the code places them -> [x, y, across, out(, up, lift)] where they go instead (up: height scale,
   // lift: metres raised), one version-guarded line each.
-  // Pieces placed at the same x, y, facing (the dining table, its rug and the pendant over it): the nth one placed is
-  // also "x,y,facing#n" (twin), so one of them can be moved or deleted on its own (as Karim's file; e2e J253).
-  const placed = {};
   const MOVED = {};
   if (version === "karims-version") MOVED["21.47,5,E"] = [21.635, 5.63, 1, 1];  // Move and Resize: wall sconce
   if (version === "kareems-changes") MOVED["21.47,5,E"] = [21.51, 5.775, 1, 1];  // Move and Resize: wall sconce
@@ -169,16 +212,14 @@ export function furnish(scene, M, mat, version = "main") {
     g.position.set(x, levelAt(x, y), -y);
     g.rotation.y = typeof facing === "number" ? facing : FACING[facing];
     // For Move and Resize (move.js / move_tool.py): where this item( call sits in furnish.js and what it was given.
-    const key = `${+x.toFixed(4)},${+y.toFixed(4)},${facing}`, twin = parent === root ? (placed[key] = (placed[key] || 0) + 1) : 0;
-    g.userData.piece = { x, y, facing, lines: callLines(), twin };
-    const moved = MOVED[`${key}#${twin}`] || MOVED[key];
+    g.userData.piece = { x, y, facing, lines: callLines() };
+    const key = `${+x.toFixed(4)},${+y.toFixed(4)},${facing}`, moved = MOVED[key];
     if (moved) {
       g.position.set(moved[0], levelAt(moved[0], moved[1]) + (moved[5] ?? 0), -moved[1]);
       g.scale.set(moved[2], moved[4] ?? 1, moved[3]);
-      if (moved[6] != null) g.rotation.y = moved[6];  // turned (rotation.y): one of a loop's pieces turned on its own (e2e J101 r3)
       g.userData.piece.moved = true;
     }
-    if (REMOVED.has(`${key}#${twin}`) || REMOVED.has(key)) { g.userData.piece.removed = true; return g; }  // built, never added to the scene
+    if (REMOVED.has(key)) { g.userData.piece.removed = true; return g; }  // built, never added to the scene
     parent.add(g);
     return g;
   }
@@ -365,12 +406,19 @@ export function furnish(scene, M, mat, version = "main") {
     mesh(mergeGeometries(leaves), mat.leaf, p.g, false);
   }); g.position.y += base; return named(g, base > 0.3 ? "small potted plant" : "potted plant"); };
   const rug = (x0, y0, x1, y1, m = mat.rug) => named(item((x0 + x1) / 2, (y0 + y1) / 2, "S", p => p.box(-(x1 - x0) / 2, (x1 - x0) / 2, 0.003, 0.016, -(y1 - y0) / 2, (y1 - y0) / 2, m, 0.006)), "rug");
-  const art = (x, y, facing, w, h, zc, k, light = true) => named(item(x, y, facing, p => {
+  const art = (x, y, facing, w, h, zc, k, light = true, lightW = null, lightAboveFrame = null) => named(item(x, y, facing, p => {
     p.box(-w / 2 - 0.025, w / 2 + 0.025, zc - h / 2 - 0.025, zc + h / 2 + 0.025, 0, 0.03, mat.walnut);
     p.face(-w / 2, w / 2, zc - h / 2, zc + h / 2, 0.031, mat.art[k % mat.art.length]);
     if (light) {
-      p.box(-0.015, 0.015, zc + h / 2 + 0.06, zc + h / 2 + 0.14, 0, 0.1, mat.brass);
-      p.box(-w * 0.25, w * 0.25, zc + h / 2 + 0.04, zc + h / 2 + 0.08, 0.06, 0.13, mat.brass, 0.015);
+      const lw = lightW ?? (w * 0.5);
+      if (lightAboveFrame != null) {
+        const barC = zc + h / 2 + 0.025 + lightAboveFrame;
+        p.box(-0.015, 0.015, barC - 0.02, barC + 0.06, 0, 0.1, mat.brass);
+        p.box(-lw / 2, lw / 2, barC - 0.02, barC + 0.02, 0.06, 0.13, mat.brass, 0.015);
+      } else {
+        p.box(-0.015, 0.015, zc + h / 2 + 0.06, zc + h / 2 + 0.14, 0, 0.1, mat.brass);
+        p.box(-lw / 2, lw / 2, zc + h / 2 + 0.04, zc + h / 2 + 0.08, 0.06, 0.13, mat.brass, 0.015);
+      }
     }
   }), light ? "framed artwork with a picture light" : "framed artwork");
   // Wall-mounted split AC: w wide, h tall, d deep, top at `top`; `vane` adds the louvre slot along the underside front.
@@ -448,7 +496,7 @@ export function furnish(scene, M, mat, version = "main") {
     B(2.937, X1, 4.219, 4.442, 0, 0.55, mat.walnut, 0.02);  // DWG end table between the arm and the north wall
   });
   rug(3.75, 0.95, 5.55, 3.95, mat.rug);  // cream shaggy rug
-  item(2.94, 2.8, "E", p => p.box(-1.75, 1.75, 2.5, 2.52, 0.02, 0.2, mat.ledStrip));  // cove light over the window wall
+  // (Main: the window-wall cove bar is now the curtain pocket's LED, 7 Nov 2026.)
   item(4.645, 2.529, "S", p => {  // DWG coffee table 0.72 x 1.23: light stone top on two round walnut pedestals
     p.box(-0.36, 0.36, 0.36, 0.42, -0.617, 0.617, mat.stoneTable, 0.03);
     for (const z of [-0.33, 0.33]) p.cyl(0, z, 0.13, 0, 0.36, mat.walnut, 24);
@@ -476,10 +524,17 @@ export function furnish(scene, M, mat, version = "main") {
   });
   if (!["kareems-changes", "karims-version"].includes(version)) plant(5.12, 0.84, 1.8, 0.24);  // tall olive by the end of the chaise (removed on Kareem's via Edit AI)
   plant(5.9, 1.08, 1.35, 0.2);   // beside the TV console
-  art(3.62, 0.548, "N", 0.9, 1.25, 1.62, 0);  // large abstracts on both side walls, picture lights above
-  art(4.35, 4.443, "S", 0.75, 1.0, 1.48, 1);
+  // Both living-room walls: identical 90×120 vertical, centre 150 AFF.
+  // Narrower clear wall is the north (door) wall, 214 cm; 2/3 ≈ 143 cm snaps to 90×120
+  // (100×150 would put the frame bottom at 75 cm, into the south-wall sofa back at 72–84).
+  // 40 cm picture light (≈ 4/9 of art width) mounted 12 cm above the walnut frame top.
+  // North piece shifted 10 cm west (4.35 → 4.25) so the 90 cm canvas sits between the
+  // 90 cm reading-lamp socket at x=3.75 and the AC controller at x=4.75.
+  art(3.62, 0.548, "N", 0.90, 1.20, 1.50, 0, true, 0.40, 0.12);
+  art(4.25, 4.443, "S", 0.90, 1.20, 1.50, 1, true, 0.40, 0.12);
   ac(2.945, 1.2, "E", 2.38);  // split AC high on the window wall, between the south wall and the left curtain, under the cove
-  for (const y of [2.0, 3.59]) item(2.94, y, "E", p => { const m = mesh(curtainGeometry(0.5, 2.45), mat.curtain, p.g); m.position.set(0, 1.27, 0.06); });
+  for (const y of [1.765, 3.225]) item(2.94, y, "E", p => { const m = mesh(curtainGeometry(0.45, CH), mat.curtain, p.g); m.position.set(0, CY, CZ); });
+  item(2.94, 2.495, "E", p => { const m = mesh(curtainGeometry(1.41, CH - 0.01), mat.sheer, p.g); m.position.set(0, CY, SZ); });  // sheer behind, in the pocket
 
   // --- Master bedroom and bathroom: the same pieces in both plan versions, placed per version -----
   // King bed, built against its headboard wall: w wide, l long from the wall (headboard included),
@@ -502,12 +557,28 @@ export function furnish(scene, M, mat, version = "main") {
     p.box(-w / 2 + 0.02, w / 2 - 0.02, 0.37, 0.374, d, d + 0.003, mat.grille);
     for (const [lx, lz] of [[-w / 2 + 0.04, 0.05], [w / 2 - 0.04, 0.05], [-w / 2 + 0.04, d - 0.05], [w / 2 - 0.04, d - 0.05]]) p.cyl(lx, lz, 0.014, 0, 0.22, mat.walnut, 6);
   };
+  // Main's master bathroom (Karim, Dec 2026, designer's renders): blue and light grey tiles, blue vanity, brushed steel.
+  const mb = version === "kareems-changes";
+  // Item-local metre UVs (heights from the floor) for a tiled box, so its joints run level from the floor.
+  const tiled = m => {
+    const pos = m.geometry.attributes.position, nrm = m.geometry.attributes.normal, o = m.position, uv = [];
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i) + o.x, y = pos.getY(i) + o.y, z = pos.getZ(i) + o.z;
+      const ax = Math.abs(nrm.getX(i)), ay = Math.abs(nrm.getY(i)), az = Math.abs(nrm.getZ(i));
+      if (ax >= ay && ax >= az) uv.push(z, y);
+      else if (ay >= az) uv.push(x, z);
+      else uv.push(x, y);
+    }
+    m.geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    return m;
+  };
   // centred: trough, mixer and mirror on the vanity's centreline (Nagham's Changes); otherwise 6 cm off it, as in the renders.
   // d: depth from the wall face; above: what hangs over the basin in place of the backlit mirror (Kareem's cabinet);
   // body: builds the floating body in place of the modelled one (Kareem's openable under-sink cabinet).
   const vanity = (w = 1.4, centred = false, d = 0.52, above = null, body = null) => p => {  // DWG vanity 0.51 deep, w long (1.40 in Main and v9), round basin
     const h = w / 2, c = centred ? 0 : 0.06, t = centred ? 0.2365 : h - 0.34, r = h - 0.14;
-    p.box(-h, h, 0, M.ceiling, 0, 0.02, mat.oakSlats);
+    if (mb) tiled(p.box(-h, h, 0, M.ceiling, 0, 0.02, mat.bathGrayTile));  // Main: grey tile, no oak battens (renders)
+    else p.box(-h, h, 0, M.ceiling, 0, 0.02, mat.oakSlats);
     if (body) body(p, w, d);
     else p.model("models/mbath-vanity.glb", null, 0, 0.3, 0.02, { size: [w - 0.02, 0.56, d - 0.02] });  // from the renders
     p.box(-h + 0.02, h - 0.02, 0.27, 0.29, 0.05, d - 0.08, mat.ledStrip);
@@ -524,14 +595,16 @@ export function furnish(scene, M, mat, version = "main") {
   // hinged at the outer edges, meeting in the middle (opened `open` degrees; 0 = closed). A soft LED halo round the
   // edge on the battens and a strip under the front, onto the basin. Its own group, marked openable (interact.js):
   // the leaves swing out 105 degrees, clear of the side walls, to show the shelves.
-  const medCabinet = (w = 0.8, y0 = 1.32, y1 = 2.07, shelves = 3, open = 0, depth = 0.30) => vanityPart => {
+  const medCabinet = (w = 0.8, y0 = 1.32, y1 = 2.07, shelves = 3, open = 0) => vanityPart => {
     const c = new THREE.Group(), p = part(c), leaves = [];
     vanityPart.g.add(c);
-    const h = w / 2, b = 0.02, f = b + depth, t = 0.018;
+    const h = w / 2, b = 0.02, f = version === "karims-version" ? 0.185 : 0.285, t = 0.018;  // back on the battens, carcass front edge, board
+    // Main (Dec 2026): a light cabinet, white inside and out, its leaves a clear silver mirror in a brushed steel edge.
+    const carcass = mb ? mat.bathWhiteTop : mat.oakVeneer, edge = mb ? mat.brushedNickel : mat.oakVeneer, glass = mb ? mat.bathMirror : mat.mirror;
     p.box(-h - 0.02, h + 0.02, y0 - 0.02, y1 + 0.02, b, b + 0.006, mat.ledStrip, 0.02);  // halo
-    p.box(-h, h, y0, y1, b, b + 0.012, honeyOak);                                          // back, 25.3 cm to the front edge
-    for (const s of [-1, 1]) p.box(s < 0 ? -h : h - t, s < 0 ? -h + t : h, y0, y1, b, f, mat.oakVeneer);  // sides
-    for (const y of [y0, y1 - t]) p.box(-h, h, y, y + t, b, f, mat.oakVeneer);              // bottom and top
+    p.box(-h, h, y0, y1, b, b + 0.012, mb ? mat.bathWhiteTop : honeyOak);                // back, 25.3 cm to the front edge
+    for (const s of [-1, 1]) p.box(s < 0 ? -h : h - t, s < 0 ? -h + t : h, y0, y1, b, f, carcass);  // sides
+    for (const y of [y0, y1 - t]) p.box(-h, h, y, y + t, b, f, carcass);                    // bottom and top
     const bay = (y1 - y0 - 2 * t) / (shelves + 1);
     for (let k = 0; k <= shelves; k++) {
       const y = y0 + t + k * bay;  // the bottom, then each 8 mm glass shelf
@@ -544,8 +617,8 @@ export function furnish(scene, M, mat, version = "main") {
       g.position.set(s * h, 0, f + 0.003);
       g.rotation.y = s * open * Math.PI / 180;
       p.g.add(g);
-      q.box(s < 0 ? 0 : -h + 0.0015, s < 0 ? h - 0.0015 : 0, y0, y1, 0, 0.026, mat.oakVeneer);
-      q.box(s < 0 ? 0.003 : -h + 0.0045, s < 0 ? h - 0.0045 : -0.003, y0 + 0.003, y1 - 0.003, 0.026, 0.032, mat.mirror);
+      q.box(s < 0 ? 0 : -h + 0.0015, s < 0 ? h - 0.0015 : 0, y0, y1, 0, 0.026, edge);
+      q.box(s < 0 ? 0.003 : -h + 0.0045, s < 0 ? h - 0.0045 : -0.003, y0 + 0.003, y1 - 0.003, 0.026, 0.032, glass);
       leaves.push({ obj: g, axis: "y", open: s * 105 * Math.PI / 180 });  // the same sign as `open`: free edges swing out (+z)
     }
     c.userData.openable = { id: "medicine-cabinet", label: "Medicine cabinet", leaves, anchor: new THREE.Vector3(0, (y0 + y1) / 2, f + 0.06),
@@ -559,9 +632,10 @@ export function furnish(scene, M, mat, version = "main") {
     const c = new THREE.Group(), p = part(c), leaves = [];
     p0.g.add(c);
     const H = w / 2 - 0.01, t = 0.018, F = d - 0.02, y0 = 0.3, y1 = 0.8;  // half width, board, carcass front, body
-    const body = mat.oakVeneer.clone(); body.color.setRGB(0.78, 0.55, 0.36); body.clippingPlanes = mat.oakVeneer.clippingPlanes;
+    let body = mat.oakVeneer.clone(); body.color.setRGB(0.78, 0.55, 0.36); body.clippingPlanes = mat.oakVeneer.clippingPlanes;
+    if (mb) body = mat.bathVanityBlue;  // Main (Dec 2026, renders): deep blue lacquer under a porcelain-white top
     const white = mat.applianceWhite.clone(); white.roughness = 0.75; white.clippingPlanes = mat.applianceWhite.clippingPlanes;
-    const top = mat.marbleTop;
+    const top = mb ? mat.bathWhiteTop : mat.marbleTop;
     p.box(-H, H, y1, 0.86, 0.02, d, top);                                             // porcelain countertop (Edit AI)
     for (const s of [-1, 1]) p.box(s < 0 ? -H : H - t, s < 0 ? -H + t : H, y0, y1, 0.02, F, body);  // sides
     p.box(-H, H, y0, y0 + t, 0.02, F, body);                                          // bottom
@@ -670,7 +744,7 @@ export function furnish(scene, M, mat, version = "main") {
       }
     }
   };
-  const towelRail = p => {  // towel radiator with a hanging towel, clear of the vanity top
+  const towelRail = p => {  // Main: unheated towel rail with a hanging towel, clear of the vanity top
     p.model("models/mbath-towel-rail.glb", mat.brushedNickel, 0, 0.95, 0.0);
     p.model("models/mbath-towel.glb", mat.sheet, 0, 0.95, 0.0);
   };
@@ -710,25 +784,18 @@ export function furnish(scene, M, mat, version = "main") {
     // its partition, the wardrobe runs along the kitchen wall and a desk sits on the south wall.
     // Nagham's Changes: the bathroom partition (the headboard wall) sits 14 cm further east, so the bed and
     // bedside tables do too (bed foot 1.40 from the wardrobe).
-    const NC = version === "naghams-changes" || ["kareems-changes", "karims-version"].includes(version), hb = NC ? 2.299 : 2.159;
-    item(hb, 7.511, "E", bed(2.101, 1.991, 2.101));  // DWG bed outline 2.10 wide x 1.99 long, headboard inside it
-    for (const y of [6.231, 8.79]) {  // DWG bedside tables 0.47 x 0.52 deep
-      item(hb, y, "E", nightstand(0.466, 0.516));
+    const NC = version === "naghams-changes" || ["kareems-changes", "karims-version"].includes(version), hb = version === "kareems-changes" ? 2.349 : NC ? 2.299 : 2.159;
+    item(hb, 7.51, "E", bed(2.0, 1.991, 2.0));  // Main 29 Nov 2026 (Karim): bed 2.00 wide (was 2.10) x 1.99 long, centred on the 3.02 wall
+    for (const y of [6.2498, 8.7701]) {  // bedside tables 0.50 wide (was 0.47) x 0.52 deep, in the corners either side of the bed
+      item(hb, y, "E", nightstand(0.50, 0.516));
       pendant(hb + 0.181, y, 1.15);
     }
-    art(hb + 0.003, 7.511, "E", 1.6, 0.95, 1.85, 0);
-    for (const x of [2.95, 5.37]) item(x, 9.02, "S", p => {  // curtains either side of the 2.18 m window
-      const m = mesh(curtainGeometry(0.55, 2.45), mat.curtain, p.g); m.position.set(0, 1.27, 0.12);
+    if (version !== "kareems-changes") art(hb + 0.003, 7.511, "E", 1.6, 0.95, 1.85, 0);  // Main: no artwork or picture light above the bed.
+    for (const x of [3.343, 4.853]) item(x, 9.02, "S", p => {  // curtains either side of the window, up into the pocket
+      const m = mesh(curtainGeometry(0.45, CH), mat.curtain, p.g); m.position.set(0, CY, CZ);
     });
-    if (["kareems-changes", "karims-version"].includes(version)) {
-      // Three-gang switch moved to the circled wall spot.
-      item(4.516, 5.585, "W", p => {
-        p.box(-0.043, 0.043, 1.265, 1.351, 0, 0.008, mat.whiteLacquer);
-        for (const x of [-0.025, 0, 0.025]) {
-          p.box(x - 0.011, x + 0.011, 1.276, 1.34, 0.008, 0.012, mat.whiteLacquer);
-        }
-      });
-    }
+    item(4.098, 9.02, "S", p => { const m = mesh(curtainGeometry(1.46, CH - 0.01), mat.sheer, p.g); m.position.set(0, CY, SZ); });  // sheer behind
+    // Main's bedroom-door and vanity switches are modelled from electrical-kareems-changes.json.
     // Kareem's Changes: white lacquer sliding doors with recessed hidden pulls (other versions keep smoked glass).
     item(6.367, 7.336, "W", wardrobe(3.36, 1.04, ["kareems-changes", "karims-version"].includes(version), ["kareems-changes", "karims-version"].includes(version)));  // DWG wardrobe on the kitchen wall
     item(1.564, 4.55, "N", wardrobe(1.895, 0.45, ["kareems-changes", "karims-version"].includes(version)));  // DWG wardrobe on the south wall, 20 cm shorter for the dresser: four ~43 cm sliding doors
@@ -771,9 +838,7 @@ export function furnish(scene, M, mat, version = "main") {
       p.model("models/plant-vase.glb", null, -0.84, 1.77, 0.08, { height: 0.3, cross: true });
       p.model("models/plant-vase.glb", null, -0.58, 0.75, 0.1, { height: 0.4, cross: true });  // on the top, by the column
       p.model("models/mbath-bottles.glb", null, 0.62, 0.75, 0.06, { width: 0.28 });
-      p.label("pebble mirror", q => {  // a part of its own: Move and Resize picks it (e2e J073 / J193)
-        q.pebble(["kareems-changes", "karims-version"].includes(version) || version === "naghams-changes" ? 0.16265 : -0.05, 1.35, 1.1, 0.75, 0.012, mat.mirror, true);   // 1.10 wide x 0.75 tall, 0.98 to 1.73; centred between wardrobe edge and shelf column edge
-      });
+      p.pebble(["kareems-changes", "karims-version"].includes(version) || version === "naghams-changes" ? 0.16265 : -0.05, 1.35, 1.1, 0.75, 0.012, mat.mirror, true);   // 1.10 wide x 0.75 tall, 0.98 to 1.73; centred between wardrobe edge and shelf column edge
       p.cyl(-0.05, 0.25, 0.225, 0, 0.43, mat.boucle, 32);           // pouf 45 x 45, pushed in to 2.5 cm off the back panel
       p.cyl(-0.05, 0.25, 0.215, 0.43, 0.45, mat.boucle, 32, 0.225);
     });
@@ -781,6 +846,36 @@ export function furnish(scene, M, mat, version = "main") {
     if (NC) {
     const champagne = mat.brass.clone(); champagne.color.setRGB(0.78, 0.67, 0.51); champagne.roughness = 0.5;  // brushed champagne bronze
     champagne.clippingPlanes = mat.brass.clippingPlanes;
+    const steel = mb ? mat.brushedNickel : mat.chrome;  // Main (Dec 2026, renders): brushed steel shower set and screen frame
+    // Main, Dec 2026 (Karim, designer's renders): his own tiles. Blue behind the WC and all round the shower, light grey
+    // marble on the vanity, door and east walls and the whole floor. index.html lines every bathroom in the shared stone
+    // and floors every wet room in it (guest bath, laundry too), so this room's own lining and floor are swapped here: the
+    // lining's faces are split, blue in the shower (west of x 1.45, north of the niche partition's middle, bar its east
+    // end, which faces the WC) and on a north wall face, grey elsewhere.
+    if (mb) {
+      const rings = M.floor.filter(f => f.room === "TOILET 1").map(f => f.outer);
+      const xs = rings.flat().map(q => q[0]), ys = rings.flat().map(q => q[1]);
+      const inBath = o => {
+        const b = new THREE.Box3().setFromObject(o);
+        return b.min.x > Math.min(...xs) - 0.03 && b.max.x < Math.max(...xs) + 0.03 && -b.max.z > Math.min(...ys) - 0.03 && -b.min.z < Math.max(...ys) + 0.03;
+      };
+      const blue = (x, y, nx, ny) => (x < 1.45 && y > 7.33 && !(nx > 0.5 && y < 7.53)) || (ny < -0.5 && y > 8.85);
+      for (const o of rings.length ? [...scene.children] : []) {
+        if (!o.isMesh || !inBath(o)) continue;
+        if (o.material === mat.stoneWall && o.geometry.type === "ExtrudeGeometry") {
+          o.geometry = splitLining(o.geometry, o.position.y, blue);
+          o.material = [mat.bathGrayTile, mat.bathBlueTile];
+        } else if (o.geometry.type === "ShapeGeometry" && o.material.map && o.material.map === mat.stone.map) {
+          const fm = mat.bathGrayTile.clone();  // fades in with the room, as index.html's own floors
+          Object.assign(fm, { clippingPlanes: null, transparent: true, opacity: o.material.opacity });
+          o.material.dispose();
+          o.material = fm;
+        }
+      }
+    }
+    // Main, 31 Oct 2026 (Karim): shower 1.35 deep (build-out face to partition) x 0.785 clear, partition 0.225 (the
+    // leftover 2.5 cm of the 2.675 run went into it, so the vanity zone is exactly 1.10), vanity 1.10, WC bay 0.83.
+    // The notes below give the older sizes (shower 0.84 x 1.29, partition 0.20, vanity 1.185, WC bay 0.776).
     // Nagham's Changes en-suite (DWG): shower in the north-west corner, 0.84 wide x 1.29 deep in front of a 0.21
     // solid build-out on the north wall (burying the column) that carries the concealed mixer, rain arm and hand
     // shower; a 20 cm solid partition (stone-lined, with one wide shelf niche) between it and the basin, and a 2 cm
@@ -793,30 +888,40 @@ export function furnish(scene, M, mat, version = "main") {
     // Kareem's Changes: the bathroom door sits 0.16 further east, so the vanity runs the whole wall (1.185, south wall
     // to the partition) and is 0.60 deep; the backlit mirror becomes a 0.80 x 0.75 mirrored medicine cabinet, 0.30
     // out from the battens, bottom 1.32 (0.46 over the counter), three glass shelves, all centred on the bowl.
-    if (["kareems-changes", "karims-version"].includes(version)) item(0.556, 6.7276, "E", vanity(1.185, true, 0.6, p => p.label("medicine cabinet", q => {  // centre DWG y -114.8856
-      medCabinet(0.8, 1.32, 2.07, 3, 0, 0.3)(q);  // 0.30 deep, clear of the basin (Karim 28 Oct 2026, was 0.50: e2e J010 / J184); a part of its own: Move and Resize picks it (e2e J178)
-    }), heaterVanity));
+    if (version === "kareems-changes") item(0.5856, 6.6376, "E", vanity(1.005, true, 0.6, medCabinet(), heaterVanity));  // Main 29 Nov 2026 (engineer): bath 160.6 x 280.5, vanity 1.005, south wall to the partition: centre DWG y -114.9756
+    else if (version === "karims-version") item(0.556, 6.6851, "E", vanity(1.1, true, 0.6, medCabinet(), heaterVanity));  // 1.10, south wall to the partition: centre DWG y -114.9281
     else item(0.556, 6.7435, "E", vanity(1.153, true));  // centre DWG y -114.8697, bowl, mixer and mirror on it
-    item(1.8037, 9.0201, "S", p => {  // WC bay 1.416..2.192 (local +x east)
-      const h = 0.3878, d = 0.3, top = 1.12;
-      p.box(-h, h, 0, top - 0.02, 0, d - 0.01, mat.stoneWall);                      // framed build-out, tiled
-      p.box(-h, h, top - 0.02, top, 0, d, mat.stoneWall, 0.004);                    // porcelain top ledge
-      p.box(-0.12, 0.12, 0.92, 1.08, d - 0.01, d, mat.brass, 0.005);               // flush plate on the face
-      p.model("models/wc-wallhung.glb", mat.ceramic, 0, 0.1, d, { size: [0.36, 0.33, 0.54] });  // pan 0.54 long, as the DWG block
-      bidetMixer(p, -0.3, 0.55, d, mat.chrome);
-      p.box(-0.335, 0.335, top, 1.5, 0, 0.01, mat.stoneWall);                       // porcelain under the window (0.60 + 3 cm reveals), ledge to sill
+    item(1.7762, version === "kareems-changes" ? 8.9401 : 9.0201, "S", p => {  // Main 29 Nov 2026: north wall 8 cm in (bath 280.5 long). WC bay 1.3615..2.1915 = 0.83; Main: east edge +5 cm with the partition (1.3615..2.2415 = 0.88). Pan, plate and window stay (o).
+      // Main 16 Nov (Nagham): the partition is back at Karim's 9 Nov x 2.2415-2.3515 (now in the DXF too, so a rebuild keeps it);
+      // the concealed-cistern ledge ends exactly on its west face.
+      const h = 0.4153, d = 0.3, top = 1.12, o = 0.0275;
+      const east = version === "kareems-changes" ? h + 0.05 : h;                   // to the partition face (x 2.2415)
+      const tile = mb ? mat.bathBlueTile : mat.stoneWall, wall = (...a) => (mb ? tiled(p.box(...a, tile)) : p.box(...a, tile));
+      wall(-h, east, 0, top - 0.02, 0, d - 0.01);                                   // framed build-out, tiled
+      p.box(-h, east, top - 0.02, top, 0, d, mb ? mat.bathWhiteTop : mat.stoneWall, 0.004);  // porcelain top ledge (Main: white)
+      p.box(o - 0.12, o + 0.12, 0.92, 1.08, d - 0.01, d, mb ? mat.brushedNickel : mat.brass, 0.005);  // flush plate on the face
+      p.model("models/wc-wallhung.glb", mat.ceramic, o, 0.1, d, { size: [0.36, 0.33, 0.54] });  // pan 0.54 long, as the DWG block, under the window
+      bidetMixer(p, o - 0.3, 0.55, d, mat.chrome);
+      wall(o - 0.335, o + 0.335, top, 1.5, 0, 0.01);                               // porcelain under the window (0.60 + 3 cm reveals), ledge to sill
+      if (mb) {  // Main: the blue on up the wall either side of the window and over it to the ceiling (the reveal stays plain)
+        for (const [x0, x1] of [[-h, o - 0.335], [o + 0.335, east]]) wall(x0, x1, top, 2.1, 0, 0.01);
+        wall(-h, east, 2.1, M.ceiling, 0, 0.01);
+      }
     });
-    item(1.4059, 8.8101, "S", p => {  // DWG glass: 2 cm with its channel, from the shower build-out face to 0.90 from the north wall, 2.00 tall
+    item(1.3509, 8.8101, "S", p => {  // DWG glass: 2 cm with its channel, from the shower build-out face to 0.90 from the north wall, 2.00 tall
       p.box(-0.005, 0.005, 0.01, 2.0, 0, 0.69, mat.clearGlass);
-      p.box(-0.01, 0.01, 0, 2.0, 0, 0.02, mat.chrome);
-      p.box(-0.01, 0.01, 0, 0.01, 0, 0.69, mat.chrome);
+      p.box(-0.01, 0.01, 0, 2.0, 0, 0.02, steel);
+      p.box(-0.01, 0.01, 0, 0.01, 0, 0.69, steel);
     });
-    // Towel radiator on the east wall, 0.29 south of the pan front (DWG y -113.725..-114.175), and three
+    // Towel rail on the east wall, 0.29 south of the pan front (DWG y -113.725..-114.175), and three
     // champagne-bronze towel hooks at 1.30 on the 0.61 of plain wall between it and the open door leaf.
-    item(2.192, 7.6632, "W", towelRail);
+    // Main 16 Nov (Nagham): on the partition's west face, x 2.2415 (wall 2.2415-2.3515, Karim's 9 Nov position, restored in the DXF).
+    const partitionW = version === "kareems-changes" ? 2.2415 : 2.192;  // west face of the bedroom partition
+    if (version === "kareems-changes") named(item(partitionW, 7.6632, "W", towelRail), "electric heated towel rail")  // Karim 17 Nov 2026: heated; power-towel-rail behind it;
+    else item(2.192, 7.6632, "W", towelRail);
     // Kareem's (Nagham call, 25 Oct): hooks raised 15 cm, to 1.45.
     const hk = ["kareems-changes", "karims-version"].includes(version) ? 0.15 : 0;
-    for (const y of [-114.33, -114.48, -114.63]) item(2.192, y + 121.6132, "W", p => {
+    for (const y of [-114.33, -114.48, -114.63]) item(partitionW, y + 121.6132, "W", p => {
       p.cyl(0, 0.014, 0.018, 1.296 + hk, 1.304 + hk, champagne, 32).rotation.x = Math.PI / 2;  // rosette on the lining
       p.cyl(0, 0.045, 0.006, 1.27 + hk, 1.33 + hk, champagne, 16).rotation.x = Math.PI / 2;    // arm, 6 cm out
       p.cyl(0, 0.075, 0.009, 1.3 + hk, 1.325 + hk, champagne, 16);                              // upturned tip
@@ -826,45 +931,49 @@ export function furnish(scene, M, mat, version = "main") {
     // 4 cm porcelain slab shelves with 25.5 cm clear: finished floors 0.895 / 1.19 / 1.485, niche top 1.74, a warm
     // LED under each top. The model carves the rough slot full height (build --cut); the 1 cm stone lining plus
     // 5 mm porcelain here finish it, and porcelain fills it below, between and above (5 mm into the lining).
-    item(0.976, 7.5201, "N", p => {
+    item(version === "kareems-changes" ? 0.96325 : 0.9485, 7.4601, "N", p => {  // Main 29 Nov 2026: west wall 2.96 cm in, niche stays centred. Main 31 Oct: centred on the 0.785 shower, partition face 6 cm south
       const floors = [0.895, 1.19, 1.485], top = 1.74, t = 0.04, w = 0.335, d = 0.135, D = 0.155;
-      p.box(-w - 0.02, w + 0.02, 0, floors[0], -D, 0, mat.stoneWall);                        // solid below the first floor
-      for (const y of floors.slice(1)) p.box(-w - 0.02, w + 0.02, y - t, y, -D, 0, mat.stoneWall); // slab shelves
-      p.box(-w - 0.02, w + 0.02, top, M.ceiling, -D, 0, mat.stoneWall);                       // above the top
-      for (const x of [-1, 1]) p.box(x < 0 ? -w - 0.02 : w, x < 0 ? -w : w + 0.02, floors[0], top, -D, 0, mat.stoneWall);  // side linings to 0.67
-      p.box(-w, w, floors[0], top, -D, -d, mat.stoneWall);                                    // back lining to 0.135
+      // Main (Dec 2026, renders): its face on the shower wall blue, inside (floors, shelves, sides, back) light grey.
+      const inner = mb ? mat.bathGrayTile : mat.stoneWall, face = mb ? [inner, inner, inner, inner, mat.bathBlueTile, inner] : inner;
+      const box = (...a) => (mb ? tiled(p.box(...a)) : p.box(...a));
+      box(-w - 0.02, w + 0.02, 0, floors[0], -D, 0, face);                                    // solid below the first floor
+      for (const y of floors.slice(1)) box(-w - 0.02, w + 0.02, y - t, y, -D, 0, inner);      // slab shelves
+      box(-w - 0.02, w + 0.02, top, M.ceiling, -D, 0, face);                                  // above the top
+      for (const x of [-1, 1]) box(x < 0 ? -w - 0.02 : w, x < 0 ? -w : w + 0.02, floors[0], top, -D, 0, face);  // side linings to 0.67
+      box(-w, w, floors[0], top, -D, -d, inner);                                              // back lining to 0.135
       for (const y of [...floors.slice(1).map(y => y - t), top]) p.box(-w + 0.03, w - 0.03, y - 0.015, y - 0.005, -d + 0.02, -d + 0.04, mat.ledStrip);
       for (const [x, y] of [[-0.18, floors[0]], [0.16, floors[1]], [-0.1, floors[2]]]) p.model("models/mbath-bottles.glb", null, x, y, -d + 0.03, { width: 0.2 });
     });
     // Shower set on the 0.21 north build-out face: concealed thermostatic mixer and diverter on the shower's
     // centreline (east of the column, where the build-out is a full 0.21 deep), rain arm 0.42 out, and the
     // hand-shower outlet and holder at the west end, in front of the buried column.
-    item(0.976, 8.8101, "S", p => {
-      p.cyl(0, 0.03, 0.075, 1.0, 1.02, mat.chrome, 32).rotation.x = Math.PI / 2;  // thermostatic mixer
-      p.cyl(0, 0.045, 0.03, 1.0, 1.07, mat.chrome, 24).rotation.x = Math.PI / 2;
-      p.cyl(0, 0.03, 0.06, 1.2, 1.22, mat.chrome, 32).rotation.x = Math.PI / 2;    // 3-way diverter
-      p.cyl(0, 0.045, 0.025, 1.2, 1.26, mat.chrome, 24).rotation.x = Math.PI / 2;
-      p.box(-0.02, 0.02, 2.1, 2.14, 0, 0.42, mat.chrome);                            // concealed riser, wall arm 0.42 out
-      p.cyl(0, 0.42, 0.13, 2.08, 2.1, mat.chrome, 32);                                // rain head
-      const hx = -0.28;                                                               // hand shower, west end (column zone)
-      p.cyl(hx, 0.01, 0.022, 0.91, 0.93, mat.chrome, 24).rotation.x = Math.PI / 2;
-      p.box(hx - 0.008, hx + 0.008, 0.905, 0.935, 0.01, 0.043, mat.chrome);
-      p.cyl(hx, 0.035, 0.008, 0.87, 0.92, mat.chrome, 12);
-      p.cyl(hx, 0.01, 0.025, 1.07, 1.09, mat.chrome, 24).rotation.x = Math.PI / 2;
-      p.box(hx - 0.008, hx + 0.008, 1.07, 1.09, 0.01, 0.045, mat.chrome);
-      p.cyl(hx, 0.045, 0.016, 1.06, 1.1, mat.chrome, 16);
-      p.cyl(hx, 0.045, 0.011, 0.97, 1.25, mat.chrome, 16);
-      p.cyl(hx, 0.045, 0.015, 1.22, 1.27, mat.chrome, 24);
+    item(version === "kareems-changes" ? 0.96325 : 0.9485, 8.8101, "S", p => {
+      p.cyl(0, 0.03, 0.075, 1.0, 1.02, steel, 32).rotation.x = Math.PI / 2;  // thermostatic mixer
+      p.cyl(0, 0.045, 0.03, 1.0, 1.07, steel, 24).rotation.x = Math.PI / 2;
+      p.cyl(0, 0.03, 0.06, 1.2, 1.22, steel, 32).rotation.x = Math.PI / 2;    // 3-way diverter
+      p.cyl(0, 0.045, 0.025, 1.2, 1.26, steel, 24).rotation.x = Math.PI / 2;
+      p.box(-0.02, 0.02, 2.1, 2.14, 0, 0.42, steel);                            // concealed riser, wall arm 0.42 out
+      p.cyl(0, 0.42, 0.13, 2.08, 2.1, steel, 32);                                // rain head
+      const hx = -0.28;                                                          // hand shower, west end (column zone)
+      p.cyl(hx, 0.01, 0.022, 0.91, 0.93, steel, 24).rotation.x = Math.PI / 2;
+      p.box(hx - 0.008, hx + 0.008, 0.905, 0.935, 0.01, 0.043, steel);
+      p.cyl(hx, 0.035, 0.008, 0.87, 0.92, steel, 12);
+      p.cyl(hx, 0.01, 0.025, 1.07, 1.09, steel, 24).rotation.x = Math.PI / 2;
+      p.box(hx - 0.008, hx + 0.008, 1.07, 1.09, 0.01, 0.045, steel);
+      p.cyl(hx, 0.045, 0.016, 1.06, 1.1, steel, 16);
+      p.cyl(hx, 0.045, 0.011, 0.97, 1.25, steel, 16);
+      p.cyl(hx, 0.045, 0.015, 1.22, 1.27, steel, 24);
     });
     // Fold-up shower seat on the west wall (DWG dashed), shown open: 0.45 along the wall from 0.05 off the
     // partition face, 0.35 deep, top 0.45; teak-tone slats on brushed champagne-bronze brackets.
-    item(0.556, 7.7951, "E", p => {
+    item(version === "kareems-changes" ? 0.5856 : 0.556, 7.7351, "E", p => {
       const teak = mat.oakVeneer.clone(); teak.color.setRGB(0.85, 0.58, 0.36); teak.clippingPlanes = mat.oakVeneer.clippingPlanes;
       for (let k = 0; k < 5; k++) { const z0 = 0.01 + k * 0.068; p.box(-0.225, 0.225, 0.42, 0.45, z0, z0 + 0.058, teak, 0.004); }  // slats
+      const bracket = mb ? steel : champagne;  // Main (Dec 2026): brushed steel, as the renders
       for (const x of [-0.19, 0.19]) {
-        p.box(x - 0.012, x + 0.012, 0.25, 0.42, 0, 0.012, champagne);                // wall plate
-        p.box(x - 0.012, x + 0.012, 0.405, 0.42, 0, 0.33, champagne);                // arm under the slats
-        p.box(x - 0.008, x + 0.008, 0.33, 0.345, 0.15 - 0.165, 0.15 + 0.165, champagne).rotation.x = -Math.atan2(0.135, 0.3);  // stay, wall 0.27 to arm end 0.405
+        p.box(x - 0.012, x + 0.012, 0.25, 0.42, 0, 0.012, bracket);                  // wall plate
+        p.box(x - 0.012, x + 0.012, 0.405, 0.42, 0, 0.33, bracket);                  // arm under the slats
+        p.box(x - 0.008, x + 0.008, 0.33, 0.345, 0.15 - 0.165, 0.15 + 0.165, bracket).rotation.x = -Math.atan2(0.135, 0.3);  // stay, wall 0.27 to arm end 0.405
       }
     });
     } else {
@@ -990,6 +1099,30 @@ export function furnish(scene, M, mat, version = "main") {
   const charcoal = mat.greige.clone();
   charcoal.color.setRGB(0.24, 0.23, 0.22);
   charcoal.clippingPlanes = mat.greige.clippingPlanes;
+  // Light grout matching stoneTileTexture() (#c6b096) so joints stay subtle, not dark charcoal.
+  const grout = mat.ceramic.clone();
+  grout.color.setHex(0xc6b096);
+  grout.roughness = 0.55;
+  grout.clippingPlanes = mat.ceramic.clippingPlanes;
+  // stoneTileTexture is a 2.4 m sheet: 60 cm along U, 120 cm along V. metreUVs() uses
+  // centred box coords, which put a baked grout through the middle of every mesh.
+  // creamTile writes item-local metre UVs so those grouts sit on the planned joints
+  // (80 / 200 height, centre x, 60 cm along the east front, 120 cm along the long ledges).
+  const tileY0 = 0.8, tileZ0 = 7.4612 - 6.8906;
+  function creamTile(p, x0, x1, y0, y1, z0, z1) {
+    const m = p.box(x0, x1, y0, y1, z0, z1, mat.stoneWall);
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2;
+    const pos = m.geometry.attributes.position, nrm = m.geometry.attributes.normal, uv = [];
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i) + cx, y = pos.getY(i) + cy, z = pos.getZ(i) + cz;
+      const ax = Math.abs(nrm.getX(i)), ay = Math.abs(nrm.getY(i)), az = Math.abs(nrm.getZ(i));
+      if (ax >= ay && ax >= az) uv.push(z, y - tileY0);
+      else if (ay >= az) uv.push(x, z - tileZ0);
+      else uv.push(x, y - tileY0);
+    }
+    m.geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    return m;
+  }
   // Local +x is north. The door is at the south end, so the opening is there (0.80) and the fixed screen covers the
   // north end by the WC. Rain shower over the screen end; the grooved plank wall and the niche end leave no clean
   // run for a hand-shower rail, so a low brass mixer with a bath spout sits mid-wall, in reach from the opening.
@@ -1006,12 +1139,26 @@ export function furnish(scene, M, mat, version = "main") {
   // and the 12 cm niche build-out on the SOUTH (door-end) wall. The glass now starts at the north wall and keeps its
   // 1.209 length, so the 0.967 opening is at the south end, to the build-out face (DWG 2furni 1847 / 1848 / 26BE).
   const GKC = ["kareems-changes", "karims-version"].includes(version);
-  const bath = item(version === "kareems-changes" ? 12.122 : 12.324, 8.05, "E", p => {  // wood-look plank wall, stone-clad bath, framed screen at the WC end
+  const bath = item(version === "kareems-changes" ? 12.1719 : 12.324, 8.05, "E", p => {  // wood-look plank wall, stone-clad bath, framed screen at the WC end
     p.box(GKC ? -1.167 : -1.08, GKC ? 1.12 : 1.08, 0, M.ceiling, 0, 0.02, mat.woodTile);
-    p.box(GKC ? -1.167 : -0.85, GKC ? 1.12 : 0.85, 0, 0.55, 0.02, 0.75, mat.stoneWall);  // Kareem's: south wall to the north wall's stone lining
-    p.box(-0.78, 0.78, 0.52, 0.56, 0.08, 0.7, mat.ceramic);
+    if (version === "kareems-changes") {
+      // Main 29 Nov 2026 (engineer's guest WC, 2.45 wide): deck wall to screen 0.93 (plan x 12.1649–13.0949), 55 cm high,
+      // with a hole for the Duravit Slim 170×75 drop-in centred 0.47 off the west wall (x 12.2599–13.0099, y 7.4612–9.1612).
+      // Was 95 cm (x 12.115–13.065). A 1 mm gap around the hole avoids z-fighting. Scaled in z by 0.93/0.812.
+      const SZ = 0.93 / 0.812, lz = px => (px - 12.1719) / SZ, lx = py => py - 8.05;
+      const zW = lz(12.1649), zE = lz(13.0949), xS = lx(6.8906), xN = lx(9.1862);
+      const tzW = lz(12.2589), tzE = lz(13.0109), txS = lx(7.4602), txN = lx(9.1622);
+      p.box(xS, txS, 0, 0.55, zW, zE, grout);     // south ledge ~57.1 cm (light grout under the tiles)
+      p.box(txN, xN, 0, 0.55, zW, zE, grout);     // north ledge ~2.5 cm
+      p.box(txS, txN, 0, 0.55, zW, tzW, grout);   // back (west) 10 cm
+      p.box(txS, txN, 0, 0.55, tzE, zE, grout);   // front (east) 10 cm
+    } else {
+      p.box(GKC ? -1.167 : -0.85, GKC ? 1.12 : 0.85, 0, 0.55, 0.02, 0.75, mat.stoneWall);
+      p.box(-0.78, 0.78, 0.52, 0.56, 0.08, 0.7, mat.ceramic);
+    }
     if (GKC) {
-      const g0 = -0.072, g1 = 1.142, z = 0.73;  // fixed screen on the deck from the north (WC) wall, black frame all round
+      // fixed screen on the deck from the north (WC) wall, black frame all round; Main: on the deck's front edge (0.93 from the wall)
+      const g0 = -0.072, g1 = 1.142, z = version === "kareems-changes" ? 0.7824 : 0.73;
       p.box(g0, g1, 0.56, 2.3, z, z + 0.01, mat.clearGlass);
       for (const [a, b, c, d] of [[g0, g1, 2.28, 2.31], [g0, g1, 0.55, 0.58], [g0, g0 + 0.025, 0.55, 2.31], [g1 - 0.025, g1, 0.55, 2.31]])
         p.box(a, b, c, d, z - 0.012, z + 0.022, mat.blackSteel);
@@ -1036,8 +1183,24 @@ export function furnish(scene, M, mat, version = "main") {
       p.box(x - 0.012, x + 0.012, 1.84, 1.9, z + 0.02, z + 0.05, mat.blackSteel);
     }
   });
-  bath.scale.z = (version === "kareems-changes" ? 0.95 : 0.9) / 0.812;  // modelled 0.81 m deep; the DWG bath is 0.90 (Main's 0.95 since 26 Oct)
-  if (GKC) item(version === "kareems-changes" ? 12.546 : 12.725, 9.1716, "S", p => {  // Karim t327: all the shower fittings on the north (WC) wall's tile face, centred between plank wall and glass
+  bath.scale.z = (version === "kareems-changes" ? 0.93 : 0.9) / 0.812;  // modelled 0.81 m deep; the DWG bath is 0.90 (Main's 0.95 since 26 Oct)
+  if (version === "kareems-changes") {
+    // Duravit Slim 170×75 acrylic drop-in, pushed north (2.5 cm tile/sealant at the mixer wall).
+    // Unscaled plan metres: x 12.2599–13.0099 (Main 29 Nov 2026, centred 0.47 off the west wall), y 7.4612–9.1612, rim 55 cm.
+    // Inner basin rounded, drain at the north (foot) end 26 cm from the rim.
+    item(12.2599, 7.4612, "E", p => {
+      const L = 1.70, D = 0.75, H = 0.55, rim = 0.07, fl = 0.09, rr = 0.06;
+      const i0 = rim, i1 = L - rim, j0 = rim, j1 = D - rim;
+      p.box(0, i0, 0, H, 0, D, mat.ceramic, 0.02);            // south wall
+      p.box(i1, L, 0, H, 0, D, mat.ceramic, 0.02);            // north wall
+      p.box(i0, i1, 0, H, 0, j0, mat.ceramic, 0.02);          // west wall
+      p.box(i0, i1, 0, H, j1, D, mat.ceramic, 0.02);          // east wall
+      p.box(i0, i1, 0, fl, j0, j1, mat.ceramic, rr);          // basin floor
+      p.cyl(L - 0.26, D / 2, 0.026, fl - 0.004, fl + 0.01, mat.chrome, 24);
+      p.cyl(L - 0.26, D / 2, 0.012, fl + 0.008, fl + 0.012, mat.blackSteel, 16);
+    });
+  }
+  if (GKC) item(version === "kareems-changes" ? 12.586 : 12.725, 9.1716, "S", p => {  // Karim t327: all the shower fittings on the north (WC) wall's tile face, centred between plank wall and glass
     // Local +x is east (toward the glass), z south out of the wall. Brass, as before.
     // Concealed thermostatic mixer: only its square trim plate and two knobs, at 1.05 (0.5 over the deck)
     p.box(-0.09, 0.09, 0.96, 1.14, 0, 0.008, mat.brass, 0.004);
@@ -1057,33 +1220,33 @@ export function furnish(scene, M, mat, version = "main") {
     p.cyl(0, 0.35, 0.02, 2.2, 2.25, mat.brass, 16);
     p.cyl(0, 0.35, 0.125, 2.185, 2.2, mat.brass, 48, 0.006);
   });
-  item(14.66, 7.75, "W", p => {  // battened oak wall, thick stone slab (DWG counter 0.60 x 2.30), open shelf over walnut drawers, rounded mirror
-    const n = -1.425, s = 0.855;  // wall to wall: slab and unit run between the 1 cm stone linings (plan y 9.175 to 6.895)
-    p.box(n - 0.01, s + 0.01, 0, M.ceiling, 0, 0.03, mat.oakBattens);  // battens face to face of the walls
-    p.box(n, s, 0.2, 0.5, 0.03, 0.55, mat.walnut);  // floating drawer unit, its top an open shelf
-    for (let k = 1; k < 5; k++) { const x = n + k * (s - n) / 5; p.box(x - 0.003, x + 0.003, 0.215, 0.44, 0.55, 0.553, shadowGap); }
-    p.box(n + 0.02, s - 0.02, 0.44, 0.445, 0.55, 0.553, shadowGap);
-    p.box(n + 0.04, s - 0.04, 0.18, 0.2, 0.06, 0.51, mat.ledStrip);
-    p.box(n, s, 0.72, 0.85, 0.03, 0.6, travertine, 0.01);
+  item(14.6081, 7.75, "W", p => {  // battened oak wall, stone slab, open shelf over walnut drawers, rounded mirror
+    // Main 29 Nov 2026 (engineer's guest WC, 2.45 wide): vanity 0.56 deep x 0.75 long (was the 0.60 wall-to-wall
+    // counter), centred on the basin (plan y 7.75); the oak battens still run face to face of the walls.
+    const WN = -1.425, WS = 0.855;  // the walls (plan y 9.175 to 6.895)
+    const n = -0.375, s = 0.375, D = 0.5532;  // front 0.56 off the wall face (the item sits 0.68 cm off it, on the lining)
+    p.box(WN - 0.01, WS + 0.01, 0, M.ceiling, 0, 0.03, mat.oakBattens);  // battens face to face of the walls
+    p.box(n, s, 0.2, 0.5, 0.03, D - 0.05, mat.walnut);  // floating drawer unit, its top an open shelf
+    for (let k = 1; k < 3; k++) { const x = n + k * (s - n) / 3; p.box(x - 0.003, x + 0.003, 0.215, 0.44, D - 0.05, D - 0.047, shadowGap); }
+    p.box(n + 0.02, s - 0.02, 0.44, 0.445, D - 0.05, D - 0.047, shadowGap);
+    p.box(n + 0.04, s - 0.04, 0.18, 0.2, 0.06, D - 0.09, mat.ledStrip);
+    p.box(n, s, 0.72, 0.85, 0, D, travertine, 0.01);
     p.box(n + 0.04, s - 0.04, 0.705, 0.72, 0.05, 0.1, mat.ledStrip);
-    p.box(-0.6, -0.3, 0.5, 0.6, 0.1, 0.38, charcoal, 0.02); p.box(-0.15, 0.15, 0.5, 0.58, 0.1, 0.38, charcoal, 0.02);
-    p.box(-1.2, -0.9, 0.5, 0.6, 0.1, 0.38, charcoal, 0.02);  // a third basket at the WC end
-    for (const x of [0.38, 0.47, 0.56]) { const r = p.cyl(x, 0.24, 0.04, 0.46, 0.74, mat.oatmeal, 16); r.rotation.x = Math.PI / 2; r.position.y = 0.545; }
-    const basin = p.cyl(0, 0.3, 0.2, 0.85, 0.96, mat.ceramic, 48, 0.15); basin.scale.x = 1.5;  // wide low vessel
+    p.box(-0.33, -0.08, 0.5, 0.6, 0.1, 0.36, charcoal, 0.02);
+    for (const x of [0.1, 0.19, 0.28]) { const r = p.cyl(x, 0.24, 0.04, 0.46, 0.7, mat.oatmeal, 16); r.rotation.x = Math.PI / 2; r.position.y = 0.545; }
+    const basin = p.cyl(0, 0.28, 0.2, 0.85, 0.96, mat.ceramic, 48, 0.15); basin.scale.x = 1.25;  // low vessel, 0.50 wide
     p.box(-0.02, 0.02, 1.02, 1.05, 0.03, 0.18, mat.brass, 0.008);  // wall spout and two handles
     for (const x of [-0.11, 0.11]) { const k = p.cyl(x, 0.07, 0.022, 1.0, 1.06, mat.brass, 16); k.rotation.x = Math.PI / 2; k.position.y = 1.035; }
-    const rr = (g, x0, x1, y0, y1, r, z0, d, m) => {
-      const o = mesh(new THREE.ExtrudeGeometry(roundRect(new THREE.Shape(), x0, x1, y0, y1, r), { depth: d, bevelEnabled: false, curveSegments: 16 }), m, g);
+    const rr = (x0, x1, y0, y1, r, z0, d, m) => {
+      const o = mesh(new THREE.ExtrudeGeometry(roundRect(new THREE.Shape(), x0, x1, y0, y1, r), { depth: d, bevelEnabled: false, curveSegments: 16 }), m, p.g);
       o.position.z = z0;
     };
-    p.label("rounded mirror", q => {  // a part of its own: Move and Resize picks it (e2e J259)
-      rr(q.g, -0.52, 0.52, 1.12, 2.0, 0.14, 0.03, 0.025, mat.bronze);  // rounded mirror, thin dark frame
-      rr(q.g, -0.5, 0.5, 1.14, 1.98, 0.12, 0.04, 0.02, mat.mirror);
-    });
-    p.cyl(0.55, 0.3, 0.05, 0.85, 1.05, mat.planter, 16, 0.04);  // styling: vase, bottles
-    for (const [x, h] of [[-0.45, 0.16], [-0.52, 0.12], [-0.6, 0.18]]) p.cyl(x, 0.3, 0.025, 0.85, 0.85 + h, mat.ceramic, 12);
+    rr(-0.34, 0.34, 1.12, 2.0, 0.14, 0.03, 0.025, mat.bronze);  // rounded mirror, thin dark frame
+    rr(-0.32, 0.32, 1.14, 1.98, 0.12, 0.04, 0.02, mat.mirror);
+    p.cyl(0.29, 0.3, 0.04, 0.85, 1.03, mat.planter, 16, 0.035);  // styling: vase, bottles
+    for (const [x, h] of [[-0.25, 0.16], [-0.3, 0.12]]) p.cyl(x, 0.3, 0.025, 0.85, 0.85 + h, mat.ceramic, 12);
   });
-  item(version === "kareems-changes" ? 13.572 : 13.642, version === "kareems-changes" ? 9.18 : 9.18, "S", p => {  // wall-hung WC (DWG), 42.5 cm from the vanity front (and from the bath ledge, except in Main: 57.7 since 26 Oct); brass bidet mixer left, roll holder right
+  item(version === "kareems-changes" ? 13.575 : 13.642, version === "kareems-changes" ? 9.18 : 9.18, "S", p => {  // wall-hung WC (DWG), 42.5 cm from the vanity front (and from the bath ledge, except in Main: 57.7 since 26 Oct); brass bidet mixer left, roll holder right
     p.model("models/wc-wallhung.glb", mat.ceramic, 0, 0.1, 0.02);
     bidetMixer(p, -0.3, 0.55, 0, mat.brass);
     p.box(0.22, 0.36, 0.6, 0.72, 0, 0.1, mat.brass, 0.03);
@@ -1092,26 +1255,95 @@ export function furnish(scene, M, mat, version = "main") {
     p.box(-0.12, 0.12, 0.68, 0.84, 0, 0.015, mat.walnut, 0.005);
     p.box(-0.06, 0.06, 0.74, 0.78, 0.015, 0.025, mat.brass, 0.005);
   });
-  if (GKC) sized(item(version === "kareems-changes" ? 12.559 : ["kareems-changes", "karims-version"].includes(version) ? 12.737 : 12.767, ["kareems-changes", "karims-version"].includes(version) ? 6.8906 : 6.8906, "N", p => {  // Karim t327: a 12 cm stone build-out on the south (door-end) wall, two wood-lined niches
-    // DWG 2furni 26BE: build-out x 202.520-203.408 (plank wall to 1.3 cm past the glass; Main since 26 Oct, Karim's version 202.722-203.562),
-    // face y -114.6026 (plan 7.0106); niches dashed 2667 / 2668, centred on it. Nothing cut into the wall (no --cut):
-    // 12 cm leaves 1.5 cm of build-out behind each niche; lined in walnut all round (back too), 9.3 cm clear inside.
+  if (GKC) { sized(item(version === "kareems-changes" ? 12.6299 : ["kareems-changes", "karims-version"].includes(version) ? 12.737 : 12.767, ["kareems-changes", "karims-version"].includes(version) ? 6.8906 : 6.8906, "N", p => {  // Karim: 30 cm stone build-out on the south (door-end) wall, two wood-lined niches
+    // Face flush with the tub deck (x 12.115–13.065, 95 cm). Depth 30 cm from the south wall (y 6.8906→7.1906):
+    // 1.5 cm masonry behind each niche, walnut lining 1.2 cm, 27.3 cm clear inside. Does not cut into the wall.
     // It stands on the deck (0.55); local +x is west, z north out of the wall.
-    const H = M.ceiling, D = 0.12, R = 0.105, niches = [[-0.31, -0.06], [0.06, 0.31]], y0 = 0.9, y1 = 2.1;
-    const face = new THREE.Shape([new THREE.Vector2(-0.45, 0.55), new THREE.Vector2(0.45, 0.55), new THREE.Vector2(0.45, H), new THREE.Vector2(-0.45, H)]);
+    const H = M.ceiling, D = version === "kareems-changes" ? 0.30 : 0.12, R = version === "kareems-changes" ? 0.285 : 0.105, niches = [[-0.31, -0.06], [0.06, 0.31]];
+    const W = version === "kareems-changes" ? 0.465 : 0.45;
+    const y0 = version === "kareems-changes" ? 0.8 : 0.9;
+    const y1 = version === "kareems-changes" ? 2.0 : 2.1;
+    const face = new THREE.Shape([new THREE.Vector2(-W, 0.55), new THREE.Vector2(W, 0.55), new THREE.Vector2(W, H), new THREE.Vector2(-W, H)]);
     for (const [a, b] of niches) face.holes.push(new THREE.Path([new THREE.Vector2(a, y0), new THREE.Vector2(b, y0), new THREE.Vector2(b, y1), new THREE.Vector2(a, y1)]));
-    mesh(new THREE.ExtrudeGeometry(face, { depth: D, bevelEnabled: false }), mat.stoneWall, p.g);
+    mesh(new THREE.ExtrudeGeometry(face, { depth: D, bevelEnabled: false }), version === "kareems-changes" ? grout : mat.stoneWall, p.g);
+    if (version === "kareems-changes") {
+      // 120×60 porcelain laid vertically. Joint at local x=0 (plan 12.590) so the two 25 cm niches
+      // sit either side of it (no grout crossing a niche); each face half is a 47.5 cm cut (no sliver).
+      // Courses shift with the niches: cut deck→80, full 80→200, cut 200→ceiling.
+      const gw = 0.007, th = 0.004, z0 = D, z1 = D + th;
+      const cols = [[-W, -gw / 2], [gw / 2, W]];
+      const rows = [[0.55, 0.8 - gw / 2], [0.8 + gw / 2, 2.0 - gw / 2], [2.0 + gw / 2, H]];
+      for (const [cx0, cx1] of cols) {
+        creamTile(p, cx0, cx1, rows[0][0], rows[0][1], z0, z1);   // cut strip above the deck
+        creamTile(p, cx0, cx1, rows[2][0], rows[2][1], z0, z1);   // cut row to the ceiling
+        // Full-height course split around the niche that lives in this column
+        const hole = niches.find(([a, b]) => a < cx1 && b > cx0);
+        if (hole) {
+          creamTile(p, cx0, hole[0], rows[1][0], rows[1][1], z0, z1);
+          creamTile(p, hole[1], cx1, rows[1][0], rows[1][1], z0, z1);
+        } else {
+          creamTile(p, cx0, cx1, rows[1][0], rows[1][1], z0, z1);
+        }
+      }
+      // Every exposed face of the build-out and the tub deck: same cream stoneWall as the other guest-bath walls.
+      const tubS = 7.4612 - 6.8906, tubN = 9.1612 - 6.8906, deckN = 9.1862 - 6.8906;
+      const tubEl = 12.6299 - 13.0099, tubWl = 12.6299 - 12.2599;  // local x of the tub hole (east / west)
+      // East return (next to the door): 30 cm = half a 60 cm tile, no vertical joint.
+      // 0–80 is one course from the floor (deck 0–55 + return 55–80) so grout continues around the corner.
+      creamTile(p, -W - th, -W, 0, 0.8 - gw / 2, 0, D);
+      creamTile(p, -W - th, -W, rows[1][0], rows[1][1], 0, D);
+      creamTile(p, -W - th, -W, rows[2][0], rows[2][1], 0, D);
+      // West return, same courses above the deck (0–55 hides in the plank / deck).
+      creamTile(p, W, W + th, rows[0][0], rows[0][1], 0, D);
+      creamTile(p, W, W + th, rows[1][0], rows[1][1], 0, D);
+      creamTile(p, W, W + th, rows[2][0], rows[2][1], 0, D);
+      // East deck front beyond the return (0–55 = bottom of the 0–80 course). 60 cm module
+      // from the south wall: the return (z 0–30) is the first half of the first tile, which
+      // wraps onto z 30–60; then joints at 60 / 120 / 180 (last cut 49.6 cm, no sliver).
+      const vJ = [0.60, 1.20, 1.80];
+      creamTile(p, -W - th, -W, 0, 0.55, D, vJ[0] - gw / 2);
+      for (let i = 0; i < vJ.length; i++) {
+        const a = vJ[i] + gw / 2, b = i + 1 < vJ.length ? vJ[i + 1] - gw / 2 : deckN;
+        creamTile(p, -W - th, -W, 0, 0.55, a, b);
+      }
+      // Deck tops: centre joint continues the face grout; 120 cm module along the long ledges.
+      creamTile(p, -W, -gw / 2, 0.55, 0.55 + th, D, tubS);
+      creamTile(p, gw / 2, W, 0.55, 0.55 + th, D, tubS);
+      creamTile(p, -W, tubEl, 0.55, 0.55 + th, tubS + gw / 2, tubS + 1.20 - gw / 2);
+      creamTile(p, -W, tubEl, 0.55, 0.55 + th, tubS + 1.20 + gw / 2, tubN);
+      creamTile(p, tubWl, W, 0.55, 0.55 + th, tubS + gw / 2, tubS + 1.20 - gw / 2);
+      creamTile(p, tubWl, W, 0.55, 0.55 + th, tubS + 1.20 + gw / 2, tubN);
+      creamTile(p, -W, -gw / 2, 0.55, 0.55 + th, tubN + gw / 2, deckN);
+      creamTile(p, gw / 2, W, 0.55, 0.55 + th, tubN + gw / 2, deckN);
+    }
     for (const [a, b] of niches) {
       const t = 0.012, l = a + 0.001, r = b - 0.001, lo = y0 + 0.001, hi = y1 - 0.001, back = D - R, inner = back + t;
       p.box(a, b, y0, y1, 0, back, mat.stoneWall);  // build-out behind the niche
       p.box(l, r, lo, hi, back, inner, mat.walnut);  // wood back
       for (const sx of [l, r - t]) p.box(sx, sx + t, lo, hi, inner, D, mat.walnut);
       p.box(l + t, r - t, lo, lo + t, inner, D, mat.walnut); p.box(l + t, r - t, hi - t, hi, inner, D, mat.walnut);
-      for (let k = 1; k < 6; k++) p.box(l + t, r - t, y0 + k * 0.2, y0 + k * 0.2 + 0.015, inner, D - 0.005, mat.walnut);  // shelves
+      if (version === "kareems-changes") {
+        const shelfT = 0.012;  // 1.2 cm shelves, centres at 105 / 130 / 155 / 180 (4×25 + top 20)
+        for (const yc of [1.05, 1.30, 1.55, 1.80]) p.box(l + t, r - t, yc - shelfT / 2, yc + shelfT / 2, inner, D - 0.005, mat.walnut);
+      } else {
+        for (let k = 1; k < 6; k++) p.box(l + t, r - t, y0 + k * 0.2, y0 + k * 0.2 + 0.015, inner, D - 0.005, mat.walnut);  // shelves
+      }
       p.box(l + t + 0.008, r - t - 0.008, hi - t - 0.01, hi - t, inner + 0.01, D - 0.01, mat.ledStrip);  // soft LED under the top
     }
-  }), version === "kareems-changes" ? 0.9867 : ["kareems-changes", "karims-version"].includes(version) ? 0.9333 : 1, 1);
-  else item(12.767, 9.18, "S", p => {  // stone build-out at the bath end with two recessed walnut-lined niches
+  }), version === "kareems-changes" ? 1 : ["kareems-changes", "karims-version"].includes(version) ? 0.9333 : 1, 1);
+    if (version === "kareems-changes") {
+      // Same 120×60 vertical porcelain on the north (mixer) tile face, joint lined up with the niche-wall joint at x 12.590.
+      // Courses match the niche wall: cut 0→80, full 80→200, cut 200→ceiling. Mixer / spout / head stay as their own items.
+      item(12.6299, 9.184, "S", p => {
+        const H = M.ceiling, gw = 0.007;
+        const xW = 12.1649 - 12.6299, xE = 13.0949 - 12.6299;
+        const cols = [[xW, -gw / 2], [gw / 2, xE]];
+        const rows = [[0, 0.8 - gw / 2], [0.8 + gw / 2, 2.0 - gw / 2], [2.0 + gw / 2, H]];
+        p.box(xW, xE, 0, H, 0, 0.002, grout);
+        for (const [a, b] of cols) for (const [c, d] of rows) creamTile(p, a, b, c, d, 0.002, 0.006);
+      });
+    }
+  } else item(12.767, 9.18, "S", p => {  // stone build-out at the bath end with two recessed walnut-lined niches
     const H = M.ceiling, D = 0.28, niches = [[-0.18, 0.02], [0.1, 0.3]], y0 = 0.9, y1 = 2.1;
     const face = new THREE.Shape([new THREE.Vector2(-0.42, 0), new THREE.Vector2(0.42, 0), new THREE.Vector2(0.42, H), new THREE.Vector2(-0.42, H)]);
     for (const [a, b] of niches) face.holes.push(new THREE.Path([new THREE.Vector2(a, y0), new THREE.Vector2(b, y0), new THREE.Vector2(b, y1), new THREE.Vector2(a, y1)]));
@@ -1185,7 +1417,7 @@ export function furnish(scene, M, mat, version = "main") {
   }
 
   // --- Kitchen: U of white flat-panel units, oak uppers, wide black fridge ---------------------
-  const K = { x0: 6.48, x1: 10.21, y0: 5.67, y1: 9.09, front: 0.6 };
+  const K = { x0: 6.5499, x1: 10.1844, y0: 5.67, y1: 9.09, front: 0.6 };  // Main 29 Nov 2026: the engineer's 3.64 x 3.43 (west wall 6.99 cm east, east wall 2.56 cm west; was x0 6.48, x1 10.21)
   // sink / hob: centre along the run (null = none), sinkW / hobW: their widths (the hood matches the hob).
   // up / splash: [start, end] extensions of the uppers and the stone splash past the run's ends (corner units).
   function run(x, y, facing, len, { sink = null, sinkW = 0.7, hob = null, hobW = 0.9, uppers = true, window, up = [0, 0], splash = [0, 0] } = {}) {
@@ -1238,14 +1470,16 @@ export function furnish(scene, M, mat, version = "main") {
   const KNC = version === "naghams-changes" || ["kareems-changes", "karims-version"].includes(version), UD = 0.35;
   run(K.x0, (6.27 + K.y1 - K.front) / 2, "E", K.y1 - K.front - 6.27, { hob: 7.376 - (6.27 + K.y1 - K.front) / 2, hobW: 0.924,
     ...(KNC && { up: [6.27 - 6.2604, K.front - UD], splash: [0, K.front - 0.015] }) });
-  run((K.x0 + 9.6) / 2, K.y1, "S", 9.6 - K.x0, { sink: 8.193 - (K.x0 + 9.6) / 2, sinkW: 0.877, window: [7.45 - (K.x0 + 9.6) / 2, 8.75 - (K.x0 + 9.6) / 2],
-    ...(KNC && { up: [0, K.x1 - UD - 9.6], splash: [0, K.x1 - 0.015 - 9.6] }) });
+  // Main 29 Nov 2026: the sink sits exactly under the window centre (x 8.1029); the run ends at the east run's front (x 9.5744).
+  const NE = 9.5744, SK = 8.1029;
+  run((K.x0 + NE) / 2, K.y1, "S", NE - K.x0, { sink: SK - (K.x0 + NE) / 2, sinkW: 0.877, window: [7.45 - (K.x0 + NE) / 2, 8.75 - (K.x0 + NE) / 2],
+    ...(KNC && { up: [0, K.x1 - UD - NE], splash: [0, K.x1 - 0.015 - NE] }) });
   if (version === "naghams-changes" || ["kareems-changes", "karims-version"].includes(version)) {
     // Nagham's Changes: the whole south run (DWG x 196.8797 west wall face to 198.9716) becomes floor-to-ceiling
     // joinery, 0.60 deep off the DWG wall face (y 5.6604): a 1.192 pantry from the west wall, then a 0.90
     // appliance tower (microwave over oven) at the east end. The hob run ends against the pantry's front.
     const fin = mat.whiteLacquer;  // cream-white finish for the tower and pantry
-    const XW = 6.4747, XJ = 7.0776, XT = 7.6666, XE = 8.5666, WY = 5.6604, D = 0.6, f = 0.018, H = M.ceiling;
+    const XW = 6.5446, XJ = 7.1475, XT = 7.7365, XE = 8.6365, WY = 5.6604, D = 0.6, f = 0.018, H = M.ceiling;  // Main 29 Nov 2026: +6.99 cm with the west wall
     const tall = (hw, build) => p => {               // carcass, recessed plinth, then the fronts from build
       for (const s of [-1, 1]) p.box(s > 0 ? hw - f : -hw, s > 0 ? hw : -hw + f, 0, H, 0, D, fin);
       p.box(-hw + f, hw - f, 0.1, H, 0, 0.02, fin);
@@ -1418,7 +1652,7 @@ export function furnish(scene, M, mat, version = "main") {
   // run's front (y 8.49) just a 0.05 m filler shows, closed by the column's side panel.
   run(K.x1, (8.438 + K.y1) / 2, "W", K.y1 - 8.438);
   item(K.x1, 8.108, "W", dishwasher);
-  if (["kareems-changes", "karims-version"].includes(version)) item(9.93, 8.80, "W", p => {
+  if (["kareems-changes", "karims-version"].includes(version)) item(9.9044, 8.80, "W", p => {
     // Countertop dispenser: nominal 31.5 W x 42.5 D x 54 H cm; sits on the 92 cm counter.
     const b = 0.92;
     p.box(-0.1575, 0.1575, b, b + 0.54, 0, 0.34, mat.whiteLacquer);
@@ -1460,16 +1694,19 @@ export function furnish(scene, M, mat, version = "main") {
   });
 
   // --- Laundry: full-height oak joinery on the left, counter and stacked machines ahead ---------
-  item(10.32, 7.9215, "E", p => {  // DWG joinery 2.069 long x 0.617 deep (y 6.887 to 8.956)
-    p.box(-1.0345, 1.0345, 0, M.ceiling - 0.05, 0, 0.617, mat.oakVeneer);
-    fronts(p, -1.0345, 1.0345, 0.05, 2.5, 0.617, 0.55);
+  // Main, site measurements (20 Nov 2026): the column at the window end sits in the laundry (12 deep x 29 long from the
+  // window wall, plan y 8.897 to 9.187), not in the kitchen, so the joinery stops at it: 2.010 long (y 6.887 to 8.897).
+  const LJ = version === "kareems-changes" ? [7.892, 1.005] : [7.9215, 1.0345];
+  item(10.32, LJ[0], "E", p => {  // DWG joinery 2.069 long x 0.617 deep (y 6.887 to 8.956); Main 2.010 (y 6.887 to 8.897)
+    p.box(-LJ[1], LJ[1], 0, M.ceiling - 0.05, 0, 0.617, mat.oakVeneer);
+    fronts(p, -LJ[1], LJ[1], 0.05, 2.5, 0.617, 0.55);
     for (const x of [-0.6, -0.05, 0.5]) {
       p.box(x - 0.24, x + 0.24, 0.08, 0.45, 0.78, 0.8, mat.oakVeneer);
       p.box(x - 0.2, x + 0.2, 0.12, 0.42, 0.6, 0.78, mat.applianceWhite, 0.02);
     }
   });
-  // counter between the joinery and the machines (half-width): x 10.937 to 11.535; Main (26 Oct, the WC
-  // partition 0.202 west) x 10.937 to 11.375, still clear round the 0.36 water heater inside its upper
+  // Counter between the joinery and the machines (half-width): x 10.937 to 11.535; Main (26 Oct, the WC
+  // partition 0.202 west) x 10.937 to 11.375. Main's upper houses an Ariston Aures Slim Multi 9.5 kW instant heater.
   const cw = version === "kareems-changes" ? 0.219 : 0.299;
   item(10.937 + cw, 9.18, "S", p => {
     p.box(-cw, cw, 0.1, 0.88, 0, 0.6, mat.oakVeneer);
@@ -1480,50 +1717,90 @@ export function furnish(scene, M, mat, version = "main") {
       p.box(-cw, cw, 1.58, 1.6, 0.05, 0.3, mat.ledStrip);
       return;
     }
-    // The water heater lives in this upper (the left one, not over the washer). The cabinet is 0.45 deep, 10 cm proud of the old 0.35 upper, for the pipes behind the heater: an oak carcass, a compact 40 x 22 x 9 cm vertical electric heater on the back, its pipes and valves under it, and one oak door
-    // hinged on the left (it opens 88 degrees, up to the tall joinery's face), marked openable (interact.js).
+    // The upper cabinet keeps its oak carcass and openable door. Main houses an Ariston instant heater in it, with
+    // storage left round it; Karim's version still has its original compact water heater and pipework.
     const c = new THREE.Group(), q = part(c), D = 0.45, t = 0.018, y0 = 1.6, y1 = 2.5;
     p.g.add(c);
     for (const s of [-1, 1]) q.box(s < 0 ? -cw : cw - t, s < 0 ? -cw + t : cw, y0, y1, 0, D - 0.02, mat.oakVeneer);  // sides
     for (const y of [y0, y1 - t]) q.box(-cw, cw, y, y + t, 0, D - 0.02, mat.oakVeneer);                            // bottom, top
     q.box(-cw + t, cw - t, y0 + t, y1 - t, 0, 0.01, honeyOak);                                                     // back
     q.box(-cw, cw, y0 - 0.02, y0, 0.05, D - 0.05, mat.ledStrip);                                                   // strip onto the counter
-    const hz = 0.01 + 0.03 + 0.18;  // heater centre: 3 cm of pipes behind it, its front 3 cm inside the door
-    const heaterH = 0.40, heaterW = 0.22, heaterD = 0.09;
-    q.box(-heaterW / 2, heaterW / 2, y0 + 0.2, y0 + 0.2 + heaterH, hz, hz + heaterD, mat.applianceWhite, 0.025);
-    q.box(-0.025, 0.025, y0 + 0.2 + heaterH * 0.48, y0 + 0.2 + heaterH * 0.52, hz + heaterD, hz + heaterD + 0.004, mat.grille, 0.02);  // thermostat detail
-    for (const [x, m] of [[-0.07, mat.chrome], [0.07, mat.brass]]) {  // cold in, hot out: down from its base to valves
-      q.cyl(x, hz + heaterD / 2, 0.009, y0 + t, y0 + 0.2, m, 12);
-      q.box(x - 0.02, x + 0.02, y0 + 0.08, y0 + 0.11, hz - 0.02, hz + heaterD / 2 + 0.02, mat.chrome, 0.005);
-      q.cyl(x, 0.02, 0.009, y0 + t, y0 + 0.06, m, 12);
+    if (version !== "kareems-changes") {
+      const hz = 0.01 + 0.03 + 0.18;  // heater centre: 3 cm of pipes behind it, its front 3 cm inside the door
+      const heaterH = 0.40, heaterW = 0.22, heaterD = 0.09;
+      q.box(-heaterW / 2, heaterW / 2, y0 + 0.2, y0 + 0.2 + heaterH, hz, hz + heaterD, mat.applianceWhite, 0.025);
+      q.box(-0.025, 0.025, y0 + 0.2 + heaterH * 0.48, y0 + 0.2 + heaterH * 0.52, hz + heaterD, hz + heaterD + 0.004, mat.grille, 0.02);  // thermostat detail
+      for (const [x, m] of [[-0.07, mat.chrome], [0.07, mat.brass]]) {  // cold in, hot out: down from its base to valves
+        q.cyl(x, hz + heaterD / 2, 0.009, y0 + t, y0 + 0.2, m, 12);
+        q.box(x - 0.02, x + 0.02, y0 + 0.08, y0 + 0.11, hz - 0.02, hz + heaterD / 2 + 0.02, mat.chrome, 0.005);
+        q.cyl(x, 0.02, 0.009, y0 + t, y0 + 0.06, m, 12);
+      }
+      q.cyl(0.1, 0.02, 0.006, y0 + 0.3, y0 + 0.86, mat.applianceWhite, 8);  // supply cable down the back corner
+    } else {
+      // Ariston Aures Slim Multi 9.5 kW instant heater (22 W x 30.4 H x 11 D cm), centred, flat on the back panel with
+      // its face to the door; bottom at 1.80 (outlet ~1.90). The cabinet's other ~78% stays storage round it.
+      const white = mat.applianceWhite.clone(); white.roughness = 0.75; white.clippingPlanes = mat.applianceWhite.clippingPlanes;
+      const hy0 = 1.8, hy1 = hy0 + 0.304, z0 = 0.01, z1 = z0 + 0.11;
+      q.box(-0.11, 0.11, hy0, hy1, z0, z1, white, 0.012);
+      q.box(-0.05, 0.05, hy0 + 0.07, hy0 + 0.15, z1, z1 + 0.004, mat.greyLacquer, 0.003);  // control panel
+      const dial = q.cyl(0, 0, 0.018, -0.006, 0.006, mat.grille, 24);                         // temperature dial on the panel
+      dial.position.set(-0.015, hy0 + 0.11, z1 + 0.01);
+      dial.rotation.x = Math.PI / 2;
+      q.box(0.025, 0.031, hy0 + 0.107, hy0 + 0.113, z1 + 0.004, z1 + 0.007, mat.downlight);  // power LED
+      if (typeof document !== "undefined") {  // "ARISTON" on its face (canvas: browser only, not check_furnish's node run)
+        const cv = document.createElement("canvas");
+        cv.width = 512; cv.height = 128;
+        const g2 = cv.getContext("2d");
+        g2.fillStyle = "#1b1d22"; g2.font = "bold 92px Helvetica, Arial, sans-serif"; g2.textAlign = "center"; g2.textBaseline = "middle";
+        g2.fillText("ARISTON", 256, 64);
+        const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+        const label = new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.6 });
+        adopt(label);
+        q.face(-0.08, 0.08, hy1 - 0.075, hy1 - 0.035, z1 + 0.001, label, false);
+      }
+      for (const [x, m] of [[-0.05, mat.chrome], [0.05, mat.brass]]) {  // cold in, hot out: down from its base to angle valves
+        q.cyl(x, 0.05, 0.008, y0 + 0.07, hy0, m, 12);
+        q.box(x - 0.018, x + 0.018, y0 + 0.04, y0 + 0.07, z0, 0.065, mat.chrome, 0.004);
+      }
+      q.cyl(0.08, 0.03, 0.007, hy1, y1 - t, white, 8);  // 10 mm² supply up off its top, out through the cabinet top
     }
-    q.cyl(0.1, 0.02, 0.006, y0 + 0.3, y0 + 0.86, mat.applianceWhite, 8);  // supply cable down the back corner
     const door = new THREE.Group(), dq = part(door);
     door.position.set(-cw, 0, D - 0.02);
     c.add(door);
     dq.box(0.0015, 2 * cw - 0.0015, y0, y1, 0, 0.02, mat.oakVeneer);
     dq.box(2 * cw - 0.04, 2 * cw - 0.025, y0 + 0.02, y0 + 0.18, 0.02, 0.035, mat.walnut, 0.004);  // finger pull, low on the free edge
-    c.userData.openable = { id: "laundry-heater", label: "Water heater cupboard", leaves: [{ obj: door, axis: "y", open: -88 * Math.PI / 180 }],  // stops short of the tall joinery's face
+    c.userData.openable = { id: version === "kareems-changes" ? "laundry-upper" : "laundry-heater",
+      label: version === "kareems-changes" ? "Laundry upper cupboard" : "Water heater cupboard",
+      leaves: [{ obj: door, axis: "y", open: -88 * Math.PI / 180 }],  // stops short of the tall joinery's face
       anchor: new THREE.Vector3(0, 2.0, D + 0.06), reach: 1.8, duration: 0.6 };
   });
   item(version === "kareems-changes" ? 11.675 : 11.835, 9.18, "S", p => {  // DWG stacked washer and dryer 0.60 x 0.60 (x 11.535 to 12.135; Main's 11.375 to 11.975 since 26 Oct)
     if (["kareems-changes", "karims-version"].includes(version)) {
-      // Batch 25 Oct (Karim t305, reference photo): the washer is built in. A taller oak base (0.76, a pull-out laundry
-      // basket shelf over a plinth drawer) lifts the 0.84 machine so its top meets the upper's underside at 1.60, no
-      // gap; oak side panels frame it (left one standing on the counter top's end, right one filling the 2 cm to the
+      // Oak side panels frame the machine (left one standing on the counter top's end, right one filling the 2 cm to the
       // east wall, plan x 11.995 in Main since 26 Oct; 6 cm to 12.197 elsewhere). The window behind it is gone from the DXF, so the wall is solid.
-      const y0 = 0.76;
+      // Main (kareems-changes): Karim 9 Nov: 35 cm base, one drawer. Karim's version keeps the taller 0.76 base.
+      const y0 = version === "kareems-changes" ? 0.35 : 0.76;
+      const machineH = version === "kareems-changes" ? 0.85 : 0.84;  // LG washer-dryer on Main (top at 1.20)
       p.box(-0.3, 0.3, 0, 0.1, 0.04, 0.58, mat.darkTop);                                  // recessed plinth
-      p.box(-0.3, 0.3, 0.1, 0.4, 0, 0.6, mat.oakVeneer);                                  // drawer box, front flush
-      p.box(-0.29, 0.29, 0.398, 0.402, 0.6, 0.603, mat.walnut);                           // shadow line under the basket shelf
-      p.box(-0.1, 0.1, 0.33, 0.345, 0.6, 0.615, mat.walnut, 0.005);                       // finger pull
-      p.box(-0.3, 0.3, 0.4, 0.42, 0, 0.6, mat.oakVeneer);                                 // basket shelf
-      p.box(-0.3, 0.3, y0 - 0.02, y0, 0, 0.6, mat.oakVeneer);                             // washer shelf
-      p.box(-0.3, 0.3, 0.42, y0 - 0.02, 0, 0.01, honeyOak);                               // back of the basket bay
-      p.box(-0.24, 0.24, 0.43, 0.7, 0.08, 0.56, mat.applianceWhite, 0.02);                // laundry basket
+      if (version === "kareems-changes") {
+        p.box(-0.3, 0.3, 0.1, 0.33, 0, 0.6, mat.oakVeneer);                               // one pull-out drawer box, front flush
+        p.box(-0.29, 0.29, 0.328, 0.332, 0.6, 0.603, mat.walnut);                         // shadow line under the washer shelf
+        p.box(-0.1, 0.1, 0.26, 0.275, 0.6, 0.615, mat.walnut, 0.005);                     // finger pull
+        p.box(-0.3, 0.3, 0.33, y0, 0, 0.6, mat.oakVeneer);                                // washer shelf (0.33–0.35)
+      } else {
+        // Batch 25 Oct (Karim t305, reference photo): taller oak base (0.76, a pull-out laundry basket shelf over a
+        // plinth drawer) lifts the 0.84 machine so its top meets the upper's underside at 1.60, no gap.
+        p.box(-0.3, 0.3, 0.1, 0.4, 0, 0.6, mat.oakVeneer);                                // drawer box, front flush
+        p.box(-0.29, 0.29, 0.398, 0.402, 0.6, 0.603, mat.walnut);                         // shadow line under the basket shelf
+        p.box(-0.1, 0.1, 0.33, 0.345, 0.6, 0.615, mat.walnut, 0.005);                     // finger pull
+        p.box(-0.3, 0.3, 0.4, 0.42, 0, 0.6, mat.oakVeneer);                               // basket shelf
+        p.box(-0.3, 0.3, y0 - 0.02, y0, 0, 0.6, mat.oakVeneer);                           // washer shelf
+        p.box(-0.3, 0.3, 0.42, y0 - 0.02, 0, 0.01, honeyOak);                             // back of the basket bay
+        p.box(-0.24, 0.24, 0.43, 0.7, 0.08, 0.56, mat.applianceWhite, 0.02);              // laundry basket
+      }
       p.box(-0.318, -0.3, 0.92, 1.6, 0, 0.6, mat.oakVeneer);                              // left frame panel, on the counter top
       p.box(0.3, version === "kareems-changes" ? 0.32 : 0.362, 0, M.ceiling - 0.1, 0, 0.6, mat.oakVeneer);  // right frame / filler to the wall
-      p.box(-0.3, 0.3, y0, y0 + 0.84, 0.02, 0.6, mat.applianceWhite, 0.02);
+      p.box(-0.3, 0.3, y0, y0 + machineH, 0.02, 0.6, mat.applianceWhite, 0.02);
       const ring = mesh(new THREE.TorusGeometry(0.17, 0.025, 10, 40), mat.chrome, p.g);
       ring.position.set(0, y0 + 0.4, 0.615);
       const door = mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.02, 32), mat.smokedGlass, p.g);
@@ -1611,18 +1888,14 @@ export function furnish(scene, M, mat, version = "main") {
     mesh(new THREE.ShapeGeometry(rounded(mx0 - 0.025, mx1 + 0.025, 0.725, 1.975, 0.105)), mat.ledStrip, p.g, false).position.z = 0.008;
     const glass = mesh(new THREE.ExtrudeGeometry(rounded(mx0, mx1, 0.75, 1.95, 0.08), { depth: 0.01, bevelEnabled: false, curveSegments: 12 }), mat.mirror, p.g, false);
     glass.position.z = 0.012;
-    // Three brass hooks beside it, a linen scarf on the first and a bag on the third: a part of their own, so Move and
-    // Resize picks them (e2e J086 / J172).
-    p.label("three brass hooks", q => {
-      const B = (x0, x1, y0, y1, h0, h1, m, r = 0) => q.box(-x1, -x0, h0, h1, y0 - W, y1 - W, m, r);
-      for (const x of [10.95, 11.07, 11.19]) {
-        B(x - 0.007, x + 0.007, W, W + 0.06, 1.6, 1.614, mat.brass);
-        B(x - 0.007, x + 0.007, W + 0.05, W + 0.064, 1.6, 1.64, mat.brass, 0.005);
-      }
-      B(10.89, 11.01, W + 0.03, W + 0.06, 1.0, 1.61, mat.oatmeal, 0.015);
-      B(11.08, 11.3, W + 0.03, W + 0.11, 1.2, 1.4, mat.walnut, 0.02);  // leather bag on the third
-      for (const x of [11.12, 11.26]) B(x - 0.006, x + 0.006, W + 0.065, W + 0.075, 1.4, 1.6, mat.walnut);
-    });
+    // Three brass hooks beside it, a linen scarf on the first and a bag on the third.
+    for (const x of [10.95, 11.07, 11.19]) {
+      B(x - 0.007, x + 0.007, W, W + 0.06, 1.6, 1.614, mat.brass);
+      B(x - 0.007, x + 0.007, W + 0.05, W + 0.064, 1.6, 1.64, mat.brass, 0.005);
+    }
+    B(10.89, 11.01, W + 0.03, W + 0.06, 1.0, 1.61, mat.oatmeal, 0.015);
+    B(11.08, 11.3, W + 0.03, W + 0.11, 1.2, 1.4, mat.walnut, 0.02);  // leather bag on the third
+    for (const x of [11.12, 11.26]) B(x - 0.006, x + 0.006, W + 0.065, W + 0.075, 1.4, 1.6, mat.walnut);
   });
   plant(10.13, 3.89, 0.5, 0.07, 0.9);  // cream vase of olive branches on the column piece
   // Facing the front door, as the entrance render: tall pebble mirror (0.78 x 1.55, thin oak frame, warm LED glow
@@ -1670,15 +1943,23 @@ export function furnish(scene, M, mat, version = "main") {
     p.cyl(0, 0.07, 0.034, 1.51, 1.57, mat.brass, 24);
     mesh(new THREE.CapsuleGeometry(0.042, 0.2, 8, 20), mat.lampShade, p.g, false).position.set(0, 1.71, 0.07);
   });
-  sconce(7.63, 3.6, "N", 1.75); sconce(9.33, 3.6, "N", 1.75);
+  sconce(9.33, 3.6, "N", 1.75);  // Karim 17 Nov 2026: the west sconce (7.63) is gone; the breaker panel takes that wall
   item(8.48, 3.72, "N", p => {  // front door per render 29: walnut leaf with rounded top corners, deep surround, long brass pull
     p.roundTop(-0.56, 0.56, 0, 2.25, 0.3, -0.02, 0.06, mat.walnut);
     p.roundTop(-0.46, 0.46, 0, 2.14, 0.22, 0.04, 0.02, mat.oakVeneer);
-    p.box(0.3, 0.33, 0.7, 1.5, 0.06, 0.09, mat.brass);
+    // Pull on the latch side: Main's door hinges on the west jamb since dad's review (Karim 11 Nov 2026), so the pull is east.
+    p.box(-0.33, -0.3, 0.7, 1.5, 0.06, 0.09, mat.brass);
   });
   plant(11.1, 4.72, 1.6, 0.24); plant(7.64, 5.3, 1.75, 0.2);  // olives on the side wall clear of the console seat, and left of the bench
-  art(7.0, 3.6, "N", 0.75, 1.05, 1.45, 0); art(6.72, 3.62, "N", 0.5, 0.5, 1.3, 1, false);
-  [[3.85, 0.36, 0.48, 1.75], [4.3, 0.36, 0.36, 1.45], [3.95, 0.3, 0.3, 1.2]].forEach(([y, w, h, z], k) => art(6.51, y, "E", w, h, z, k));
+  // Karim 23 Nov 2026: the paintings stay; the four picture lights (south-wall 208, west-wall 173 and stacked 209/145)
+  // become one light at 210, centred on the west gallery wall (y 3.60–4.55).
+  art(7.0, 3.6, "N", 0.75, 1.05, 1.45, 0, false); art(6.72, 3.62, "N", 0.5, 0.5, 1.3, 1, false);
+  [[3.85, 0.36, 0.48, 1.75], [4.3, 0.36, 0.36, 1.45], [3.95, 0.3, 0.3, 1.2]].forEach(([y, w, h, z], k) => art(6.51, y, "E", w, h, z, k, false));
+  named(item(6.51, 4.075, "E", p => {
+    const barC = 2.10, lw = 0.40;
+    p.box(-0.015, 0.015, barC - 0.02, barC + 0.06, 0, 0.1, mat.brass);
+    p.box(-lw / 2, lw / 2, barC - 0.02, barC + 0.02, 0.06, 0.13, mat.brass, 0.015);
+  }), "picture light over the entrance gallery");
   rug(7.1, 4.3, 10.9, 5.1, mat.art[1]);
 
   // --- Reception: TV wall with lit oak niches, two sofas, armchair -----------------------------
@@ -1687,11 +1968,16 @@ export function furnish(scene, M, mat, version = "main") {
     // North end (local x 1.72) meets the reception column at plan y 5.3914 — keep that edge flat/flush.
     const KC = ["kareems-changes", "karims-version"].includes(version);
     // Kareem's: the TV box face is flush with the reception column's face as the DXF and survey draw it (plan x
-    // 17.542, DWG 207.9471), one continuous surface; the run (tall niches) 0.08 behind it at 17.462.
-    const H = M.ceiling, edge = KC ? -0.51 : -0.46, D0 = KC ? 0.2122 : 0.28, D1 = KC ? 0.2922 : 0.36;  // run depth, TV box depth
+    // 17.542, DWG 207.9471), one continuous surface. Main (Karim, 3 Dec 2026, v8: the engineer draws the column 32
+    // deep): TV box 0.32 and the recessed run 0.18 off the DWG back line (x 17.2622), so the run front is x 17.4422,
+    // 0.14 behind the box (the box face is x 17.5822, 4 cm proud of the model's 0.28 column). The run is 0.80 from the
+    // south wall face (plan y 2.0705, local -1.5995) to -0.7995: 10 / 25 niche / 10 / 25 niche / 10. The box is 2.073
+    // from the column seam (edge local -0.353, plan y 3.317): TV 167.3 with 20 each side. A straight diagonal cut joins
+    // them over the 0.4465 between (the DWG wall is 3.321, so the diagonal takes the 2.95 cm over the 3.29 design).
+    const H = M.ceiling, edge = KC ? -0.353 : -0.46, D0 = KC ? 0.1922 : 0.28, D1 = KC ? 0.3322 : 0.36;  // run depth, TV box depth
     const dz0 = D0 - 0.28, dz1 = D1 - 0.36;  // shelf styling keeps its distance from the fronts
-    // Kareem's: TV 166.8 x 95.8 x 7.7 cm in a flat rectangular opening centred over the niche (render).
-    const TW = KC ? 1.668 : 1.50, TH = KC ? 0.958 : 0.85, TD = KC ? 0.077 : 0.03;
+    // Kareem's: Hisense 75Q7N, 167.3 x 96 x 7.9 cm, in a flat rectangular opening centred over the niche (render).
+    const TW = KC ? 1.673 : 1.50, TH = KC ? 0.96 : 0.85, TD = KC ? 0.079 : 0.03;
     const slab = (x0, x1, d, holes) => {
       const s = new THREE.Shape([new THREE.Vector2(x0, 0), new THREE.Vector2(x1, 0), new THREE.Vector2(x1, H), new THREE.Vector2(x0, H)]);
       for (const h of holes) s.holes.push(roundRect(new THREE.Path(), ...h));
@@ -1704,11 +1990,12 @@ export function furnish(scene, M, mat, version = "main") {
       mesh(new THREE.ExtrudeGeometry(roundRect(new THREE.Shape(), x0, x1, y0, y1, r), { depth: 0.01, bevelEnabled: false, curveSegments: 12 }), honeyOak, q.g);
     };
     // Kareem's (Karim t315, 25 Oct 2026): the TV and its low niche are centred on the ELEVATED panel — the proud D1
-    // box face from the splayed return (local edge -0.51) to the column seam (local 1.72, plan y 5.3914): centre
-    // local 0.605 (plan y 4.275), 0.225 clear each side for the low niche. Nothing goes on the column. The run behind
-    // keeps the two tall niches centred in -1.60 to -0.71 (south wall face to splay start): 0.07 / 0.34 / 0.07 / 0.34 / 0.07.
-    const tall = KC ? [[-1.53, -1.19], [-1.12, -0.78]] : [[-1.59, -1.25], [-1.11, -0.77]];
-    const low = KC ? [-0.285, 1.495, 0.33, 0.69, 0.1] : [-0.4, 1.38, 0.33, 0.69, 0.1];
+    // box face from the diagonal cut (local edge -0.353) to the column seam (local 1.72, plan y 5.3914): centre
+    // local 0.6835 (plan y 4.3535), 0.1475 clear each side of the 178 low oak niche (0.30-0.69). Nothing goes on the
+    // column. The run behind holds the two 25 cm tall niches (r 0.09): 0.10 / 0.25 / 0.10 / 0.25 / 0.10 from the south wall face.
+    const tall = KC ? [[-1.4995, -1.2495], [-1.1495, -0.8995]] : [[-1.59, -1.25], [-1.11, -0.77]];
+    const low = KC ? [-0.2065, 1.5735, 0.33, 0.69, 0.1] : [-0.4, 1.38, 0.33, 0.69, 0.1];
+    const TR = KC ? 0.09 : 0.13;  // tall-niche corner radius
     // Main (26 Oct): the HW-B450F sub (34.3 high) can't stand in the 32.4 clear inside the 18 mm oak lining, so the
     // niche floor drops 3 cm to 0.30 (35.4 clear); styling on the floor follows it by fl.
     const SB = version === "kareems-changes";
@@ -1723,10 +2010,10 @@ export function furnish(scene, M, mat, version = "main") {
     // Main: Samsung HW-B450F bar (85.88 x 5.9 x 7.5) centred under the TV in a plaster slot 7.5 deep, midway between
     // the niche top (0.69) and the TV opening (0.805), 1.5 cm clear each end and 0.8 cm above and below the bar.
     const bar = [tcx - 0.4294, tcx + 0.4294, 0.7180, 0.7770], slot = SB ? [bar[0] - 0.015, bar[1] + 0.015, bar[2] - 0.008, bar[3] + 0.008, 0.01] : null;
-    slab(-1.72, edge, D0, tall.map(([x0, x1]) => [x0, x1, 0.42, 2.2, 0.13]));
+    slab(-1.72, edge, D0, tall.map(([x0, x1]) => [x0, x1, 0.42, 2.2, TR]));
     slab(edge, 1.72, D1, [low, ...(open ? [open] : []), ...(slot ? [slot] : [])]);
-    // A splayed return instead of a square step between the run and the TV box: 0.08 m out over 0.2 m.
-    const splay = 0.2, L = Math.hypot(splay, D1 - D0), a = Math.atan2(D1 - D0, splay);
+    // A straight diagonal cut instead of a square step between the run and the TV box: 0.14 m out over 0.4465 m (Main), else 0.08 over 0.2.
+    const splay = KC ? 0.4465 : 0.2, L = Math.hypot(splay, D1 - D0), a = Math.atan2(D1 - D0, splay);
     const wedge = new THREE.Shape([new THREE.Vector2(edge - splay, -D0), new THREE.Vector2(edge, -D0), new THREE.Vector2(edge, -D1)]);
     const wedgeGeo = new THREE.ExtrudeGeometry(wedge, { depth: H, bevelEnabled: false });
     wedgeGeo.rotateX(-Math.PI / 2);  // shape v = -z, extruded up the wall
@@ -1737,7 +2024,7 @@ export function furnish(scene, M, mat, version = "main") {
       q.box(low[0] + 0.1, low[1] - 0.1, 0.665, 0.675, 0.05, D1 - 0.03, mat.ledStrip);
     }, { src: "low", x: [0, 1] });
     tall.forEach(([x0, x1], k) => p.label(k ? "north tall niche" : "south tall niche", q => {
-      lined(q, x0, x1, 0.42, 2.2, 0.13, D0);
+      lined(q, x0, x1, 0.42, 2.2, TR, D0);
       for (const y of [0.86, 1.3, 1.74]) {
         q.box(x0 + 0.015, x1 - 0.015, y, y + 0.025, 0.01, D0, honeyOak);
         q.box(x0 + 0.03, x1 - 0.03, y - 0.012, y, 0.04, D0 - 0.03, mat.ledStrip);
@@ -1746,7 +2033,7 @@ export function furnish(scene, M, mat, version = "main") {
     }, { src: "tall", at: [k], x: [0, 1] }));
     // Shelf styling as rendered: vases, books, a bowl.
     p.cyl(-1.42 + n0, 0.15 + dz0, 0.045, 1.765, 1.97, mat.linenSage, 16, 0.065); p.cyl(-0.94 + n1, 0.15 + dz0, 0.035, 1.765, 1.99, mat.linenSlate, 16, 0.06);
-    for (const [x, y] of [[-1.47 + n0, 1.325], [-0.99 + n1, 0.885], [-1.0 + n1, 1.325]]) for (let k = 0; k < 4; k++) p.box(x + k * 0.03, x + k * 0.03 + 0.025, y, y + 0.2 - (k % 2) * 0.03, 0.06 + dz0, 0.24 + dz0, k % 2 ? mat.linenBlush : mat.walnut);
+    for (const [x, y] of [[-1.47 + n0, 1.325], [-0.99 + n1, 0.885], [-1.0 + n1, 1.325]]) for (let k = 0; k < 4; k++) p.box(x + k * 0.03, x + k * 0.03 + 0.025, y, y + 0.2 - (k % 2) * 0.03, Math.max(0.06 + dz0, 0.015), 0.24 + dz0, k % 2 ? mat.linenBlush : mat.walnut);
     p.cyl(-1.42 + n0, 0.15 + dz0, 0.05, 0.445, 0.6, mat.planter, 16);
     p.box(0.95 + nl, 1.15 + nl, 0.345 + fl, 0.4 + fl, 0.08 + dz1, 0.26 + dz1, mat.whiteLacquer);
     p.cyl(0.2 + nl, 0.15 + dz1, 0.05, 0.345 + fl, 0.52 + fl, mat.clearGlass, 16);
@@ -1764,10 +2051,8 @@ export function furnish(scene, M, mat, version = "main") {
     }
     // TV centred over the niche; on Kareem's it sits in the opening so the face reads flat with the plaster.
     const z0 = KC ? D1 - TD : D1, z1 = KC ? D1 : D1 + TD;
-    p.label("TV", q => {  // a part of its own: Move and Resize picks it (e2e J190 / J309)
-      q.box(tvX0, tvX1, tvY0, tvY1, z0, z1, mat.blackSteel);
-      q.face(tvX0 + 0.01, tvX1 - 0.01, tvY0 + 0.01, tvY1 - 0.01, z1 + 0.001, mat.screen);
-    });
+    p.box(tvX0, tvX1, tvY0, tvY1, z0, z1, mat.blackSteel);
+    p.face(tvX0 + 0.01, tvX1 - 0.01, tvY0 + 0.01, tvY1 - 0.01, z1 + 0.001, mat.screen);
     p.box(-1.72, edge - splay, 0, 0.08, D0, D0 + 0.012, mat.oakVeneer);
     p.box(edge, 1.72, 0, 0.08, D1, D1 + 0.012, mat.oakVeneer);
     const skirt = p.box(-L / 2, L / 2, 0, 0.08, -0.006, 0.006, mat.oakVeneer);
@@ -1781,7 +2066,8 @@ export function furnish(scene, M, mat, version = "main") {
   const KC = ["kareems-changes", "karims-version"].includes(version), SC = version === "kareems-changes" ? 19.338 : 19.342, SO = 1.4525;
   item(KC ? SC : 18.86, 2.103, "N", p => sofa(p, 2.05, 1.02, mat.boucle, [mat.linenSlate, mat.linenBlush, mat.linenSlate]));  // DWG, clear of the pier
   item(21.027, 4.165, "W", p => sofa(p, 2.0, 0.92, mat.boucle, [mat.linenSlate, mat.linenBlush]));  // centred on the DWG sofa, back on its back line, clear of the curtains
-  item(19.1, 5.95, "S", p => {  // DWG armchair, as rendered: open walnut lounge frame, slate cushions, blush pillow
+  // Main 11 Nov 2026: slid 0.40 south (was y 5.95) so its back (y 5.56) clears the divider curtain; its front is ~4 cm off the coffee table.
+  item(version === "karims-version" ? 18.33 : 19.1, version === "karims-version" ? 4.59 : 5.55, "S", p => {  // DWG armchair, as rendered: open walnut lounge frame, slate cushions, blush pillow
     const cw = mat.walnut, cf = mat.linenSlate;  // frame, upholstery (the black in e9f8dba undone, 26 Oct)
     for (const s of [-1, 1]) {
       const x = s * 0.36;
@@ -1811,17 +2097,34 @@ export function furnish(scene, M, mat, version = "main") {
   else for (const x of [18.195, 19.525]) art(x, 2.0705, "N", 1.0, 1.25, 1.62, x < 19 ? 0 : 1);
   // Curtains either side of each slider (the sofa one 2.00 m, centred on the sofa): sheer on the track nearest
   // the glass, curtains stacked in front, both clear of the sofa back (x 21.027).
-  for (const [y0, y1] of [[3.135, 5.195], [6.34, 8.08]]) {
-    for (const y of [y0 - 0.15, y1 + 0.15]) item(21.22, y, "W", p => {
-      const m = mesh(curtainGeometry(0.45, 2.5), mat.curtain, p.g); m.position.set(0, 1.3, 0.14);
+  for (const [y0, y1, e] of [[3.135, 5.195, 0.363], [6.24, 7.979, 0.40]]) {  // Main 7 Nov 2026: stacks inside each opening's pocket
+    for (const y of [y0 - e + 0.225, y1 + e - 0.225]) item(21.22, y, "W", p => {
+      const m = mesh(curtainGeometry(0.45, CH), mat.curtain, p.g); m.position.set(0, CY, CZ);
     });
-    item(21.22, (y0 + y1) / 2, "W", p => { const m = mesh(curtainGeometry(y1 - y0, 2.45), mat.sheer, p.g); m.position.set(0, 1.25, 0.06); });
+    item(21.22, (y0 + y1) / 2, "W", p => { const m = mesh(curtainGeometry(y1 - y0 + 0.1, CH - 0.01), mat.sheer, p.g); m.position.set(0, CY, SZ); });
+  }
+  // Reception / dining divider curtain (Karim 11 Nov 2026), on the divider slot's centre line (y 5.651). One wave-fold panel
+  // (~2.2x fullness, ~8 m of fabric on ~60 gliders at 6 cm, 0.12 wave pitch): drawn back it stacks 0.65 wide x ~0.09 deep
+  // at the window end, its top up in the east wall slot (x 21.212), and draws west all the way to the column face
+  // (17.542); nothing stacks at the column. Built drawn back (open). Walk: stand near it and tap / click / E to draw
+  // it closed, again to open it (interact.js gathers the panel about its stack end: scale, not slide).
+  {
+    const DX = (17.542 + 21.222) / 2, east = 21.212 - DX, w = 21.212 - 17.552, stack = 0.65;
+    const leaves = [];
+    const cg = item(DX, 5.651, "S", p => {
+      const panel = new THREE.Group(); panel.position.set(east, 0, 0); p.g.add(panel);
+      const geo = curtainGeometry(w, CH - 0.03); geo.translate(-w / 2, CY - 0.015, 0);  // from the window end west to the column; top 0.03 lower (0.12-deep slot)
+      mesh(geo, mat.curtain, panel);
+      panel.scale.set(stack / w, 1, 1.3);  // drawn back: gathered to the 0.65 stack, folds ~0.09 deep (fits the 0.12 slot)
+      leaves.push({ obj: panel, scale: new THREE.Vector3(1, 1, 1) });
+    });
+    cg.userData.openable = { id: "reception-divider-curtain", label: "Curtain", verbs: ["Close", "Open"], leaves,
+      anchor: new THREE.Vector3(0, 1.3, 0), reach: 2.2, duration: 1.4 };
   }
   const NCAC = version === "naghams-changes" || ["kareems-changes", "karims-version"].includes(version);  // Nagham's Changes: wall-mounted splits, no ducted AC
   if (NCAC) {
     // Slim ceiling-fixed double track over each slider (sheer and curtain runs), as long as the curtain stacks.
-    for (const [y0, y1] of [[3.135, 5.195], [6.34, 8.08]]) item(21.222, (y0 + y1) / 2, "W", p =>
-      p.box(-(y1 - y0) / 2 - 0.375, (y1 - y0) / 2 + 0.375, M.ceiling - 0.03, M.ceiling, 0.02, 0.18, mat.applianceWhite, 0.005));
+    // (Main, 7 Nov 2026: no surface tracks; the curtains run in the ceiling pocket.)
     // 1.5 hp split on the south wall's built-out face, east of the right-hand print (frame edge x 20.05),
     // 0.20 short of the east wall and clear of the curtain stack (y 2.76): 0.85 W x 0.29 H x 0.22 D, top 2.40.
     // Kareem's: centred on the wall over the sofa and prints, top raised to 2.50 (0.10 under the ceiling).
@@ -1830,7 +2133,7 @@ export function furnish(scene, M, mat, version = "main") {
   } else {
     // One plaster curtain box along the whole east wall. The ACs are concealed (ducted) units in metal
     // boxes on the terrace over each slider (see Terrace), each feeding a linear grille in the box face.
-    item(21.222, (1.94 + 9.5) / 2, "W", p => p.box(-3.78, 3.78, 2.1, M.ceiling, 0, 0.3, mat.limewash));
+    item(21.222, (1.94 + 9.2905) / 2, "W", p => p.box(-3.67525, 3.67525, 2.1, M.ceiling, 0, 0.3, mat.limewash));  // to the dining north wall (straight at y 9.2905 since 29 Nov 2026: hall 7.22)
     for (const [y0, y1] of [[3.165, 5.165], [6.34, 8.08]]) item(21.222, (y0 + y1) / 2, "W", p => {
       p.box(-(y1 - y0) / 2 + 0.1, (y1 - y0) / 2 - 0.1, 2.3, 2.36, 0.3, 0.302, mat.grille);
       for (let k = 1; k < 3; k++) p.box(-(y1 - y0) / 2 + 0.1, (y1 - y0) / 2 - 0.1, 2.3 + k * 0.02 - 0.002, 2.3 + k * 0.02, 0.302, 0.304, mat.applianceWhite);
@@ -1838,56 +2141,57 @@ export function furnish(scene, M, mat, version = "main") {
   }
 
   // --- Dining: walnut table for six, tub chairs, lantern pendants; buffet wall and coffee bar ----
-  item(18.4, 7.6, "S", p => {
+  // Karim 7 Nov 2026: the whole set (table, chairs, lantern pendants, rug) centred on the DWG table (2furni, x 16.069-18.941,
+  // y 7.282-8.409, centre 17.505 / 7.846); it sat 0.90 m east and 0.25 m south of it, so the pendants read off-centre in 2D.
+  const DTX = 17.505, DTY = 7.846;
+  item(DTX, DTY, "S", p => {
     p.box(-1.2, 1.2, 0.72, 0.76, -0.5, 0.5, mat.walnut, 0.01);
     for (const x of [-0.75, 0.75]) p.box(x - 0.05, x + 0.05, 0, 0.72, -0.3, 0.3, mat.walnut);
   });
-  for (const x of [17.6, 18.4, 19.2]) {
-    item(x, 6.55, "N", p => chair(p));
-    item(x, 8.65, "S", p => chair(p));
-    pendant(x, 7.6, 1.75, "lantern");
+  for (const x of [DTX - 0.8, DTX, DTX + 0.8]) {
+    item(x, DTY - 1.05, "N", p => chair(p));
+    item(x, DTY + 1.05, "S", p => chair(p));
+    pendant(x, DTY, 1.75, "lantern");
   }
-  item(16.95, 7.6, "E", p => chair(p)); item(19.85, 7.6, "W", p => chair(p));
-  rug(16.6, 6.3, 20.2, 8.9);
-  for (const y of [9.5]) {
-    for (const x of [16.2, 17.71]) item(x, y, "S", p => { const m = mesh(curtainGeometry(0.4, 2.5), mat.curtain, p.g); m.position.set(0, 1.3, 0.1); });
-    item(16.95, y, "S", p => { const m = mesh(curtainGeometry(1.15, 2.45), mat.sheer, p.g); m.position.set(0, 1.25, 0.18); });
+  item(DTX - 1.45, DTY, "E", p => chair(p)); item(DTX + 1.45, DTY, "W", p => chair(p));
+  rug(DTX - 1.8, DTY - 1.3, DTX + 1.8, DTY + 1.3);
+  for (const y of [9.286]) {  // Main 29 Nov 2026: dining north wall straight at hall 7.22 (y 9.2905, was 9.5045); column restored on it
+    for (const x of [16.25, 17.659]) item(x, y, "S", p => { const m = mesh(curtainGeometry(0.45, CH), mat.curtain, p.g); m.position.set(0, CY, CZ); });
+    item(16.955, y, "S", p => { const m = mesh(curtainGeometry(1.26, CH - 0.01), mat.sheer, p.g); m.position.set(0, CY, SZ); });
   }
   // Buffet wall per the DWG and the dining render (15): a plaster mass with a tall lit oak niche (south),
   // then a walnut sideboard under a backlit pebble mirror.
-  // Nagham's version (9 Nov 2026): copy of Karim's flat-cut buffet (70 cm run, 50 cm sideboard, 0.18 panel,
-  // 2.25 hp split), then the niche wall deepened to 60 cm with 10×10 cm 45° chamfers at both front corners
-  // so the flat is 50 cm (plan y 6.887–7.387). One centred niche 35 cm wide × 20 cm deep (Karim's TV-wall
-  // tall-niche depth) with 7.5 cm jambs; heights 0.42–2.2, r 0.13, shelves 0.86 / 1.3 / 1.74. Sideboard
-  // meets the north chamfer flush at 50 cm. Main and Karim's version are untouched.
+  // Main (10 Nov 2026): Karim's-version 50 cm block (front x 15.2768) and 70 cm run (y 6.787–7.487),
+  // with one 10×10 cm 45° chamfer at the south/corridor front corner (40 cm straight south face;
+  // flat front 60 cm, y 6.887–7.487). North end is a square cut at y 7.487; the sideboard continues
+  // at 50 cm flush against it. Niche unchanged (0.34 × 0.25, y 7.007–7.347, 0.42–2.2, r 0.13,
+  // shelves 0.86 / 1.3 / 1.74). The rounded south corner and the S-curve splay are removed.
   named(item(14.79, 8.0, "E", p => {  // local x = plan y - 8, z = plan x - 14.79
-    // Mass front x 15.3768 (0.5868 off item origin; 0.60 from wall face 14.7768).
-    const H = M.ceiling, F = 0.5868, F50 = 0.4868, P = 0.182, W0 = -0.0132, TOP = 0.83;
-    const B = F50, dz = B - 0.462;
-    const S = -1.213, N = 1.477;  // plan y 6.787, 9.477
+    const BK = true;  // lock reader kc-buffet-niche-matches-tv still matches `BK ? [...]`
+    const H = M.ceiling, F = 0.4868, F40 = 0.3868, P = 0.182, W0 = -0.0132, TOP = 0.83;
+    const B = F, dz = B - 0.462;
+    const S = -1.213, N = 1.263;  // plan y 6.787, 9.263 (Main 29 Nov 2026: hall 7.22, buffet wall -> 2.504, sideboard shorter; was N 1.477)
     const Cut = S + 0.70;         // -0.513 → plan y 7.487
     const Bs = S + 0.10;          // -1.113 → plan y 6.887 (south end of the 60 cm flat)
-    const Cs = Cut - 0.10;        // -0.613 → plan y 7.387 (north end of the 60 cm flat)
-    const niche = [Bs + 0.075, Cs - 0.075, 0.42, 2.2, 0.13], deep = 0.20;  // 35 cm, 7.5 cm jambs
+    // Niche 34 centred in the 70 block (Karim 2 Dec 2026): 18 / 34 / 18, y 6.967-7.307, 25 deep.
+    const niche = BK ? [-1.033, -0.693, 0.42, 2.2, 0.13] : [-1.033, -0.693, 0.42, 2.2, 0.13], deep = 0.25;
     const dn = (niche[0] + niche[1]) / 2 + 0.6785;
-    const face = new THREE.Shape([new THREE.Vector2(Bs, 0), new THREE.Vector2(Cs, 0), new THREE.Vector2(Cs, H), new THREE.Vector2(Bs, H)]);
+    const face = new THREE.Shape([new THREE.Vector2(Bs, 0), new THREE.Vector2(Cut, 0), new THREE.Vector2(Cut, H), new THREE.Vector2(Bs, H)]);
     face.holes.push(roundRect(new THREE.Path(), ...niche));
     mesh(new THREE.ExtrudeGeometry(face, { depth: F, bevelEnabled: false, curveSegments: 12 }), mat.limewash, p.g);
-    // 50 cm-deep shoulders at each end, plus a 10×10 cm 45° prow (same extrude-up as the TV-wall diagonal).
-    p.box(S, Bs, 0, H, 0, F50, mat.limewash);
-    p.box(Cs, Cut, 0, H, 0, F50, mat.limewash);
+    // 40 cm-deep south shoulder plus a 10×10 cm 45° corridor chamfer (same extrude-up as the TV-wall diagonal).
+    p.box(S, Bs, 0, H, 0, F40, mat.limewash);
     const wedge = (pts) => {
       const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
       const geo = new THREE.ExtrudeGeometry(sh, { depth: H, bevelEnabled: false });
       geo.rotateX(-Math.PI / 2);
       mesh(geo, mat.limewash, p.g);
     };
-    wedge([[S, F50], [Bs, F50], [Bs, F]]);         // south chamfer
-    wedge([[Cs, F50], [Cs, F], [Cut, F50]]);       // north chamfer
-    p.box(S - 0.002, S + 0.002, 0, H, W0, F50, mat.limewash);          // south end face (50 cm)
-    p.box(Cut - 0.002, Cut + 0.002, 0, TOP, W0, F50, mat.limewash);     // north end below the buffet top
-    p.box(Cut - 0.002, Cut + 0.002, TOP, H, P, F50, mat.limewash);      // north end above it, back to the 0.18 panel
-    p.box(Cut, N, TOP, H, 0, P, mat.limewash);                           // panel above the sideboard
+    wedge([[S, F40], [Bs, F40], [Bs, F]]);                        // south / corridor chamfer
+    p.box(S - 0.002, S + 0.002, 0, H, W0, F40, mat.limewash);     // south end face (40 cm straight)
+    p.box(Cut - 0.002, Cut + 0.002, 0, TOP, W0, F, mat.limewash); // square north cut below the buffet top
+    p.box(Cut - 0.002, Cut + 0.002, TOP, H, P, F, mat.limewash);  // above it, back to the 0.18 panel
+    p.box(Cut, N, TOP, H, 0, P, mat.limewash);                    // panel above the sideboard
     const [x0, x1, y0, y1, r] = niche;
     const ly = 2.1, sy = [0.885, 1.325, 1.765];
     p.label("tall niche", p => {
@@ -1895,7 +2199,7 @@ export function furnish(scene, M, mat, version = "main") {
       ring.holes.push(roundRect(new THREE.Path(), x0 + 0.018, x1 - 0.018, y0 + 0.018, y1 - 0.018, r - 0.018));
       mesh(new THREE.ExtrudeGeometry(ring, { depth: F, bevelEnabled: false, curveSegments: 12 }), honeyOak, p.g);
       mesh(new THREE.ExtrudeGeometry(roundRect(new THREE.Shape(), x0, x1, y0, y1, r), { depth: F - deep, bevelEnabled: false, curveSegments: 12 }), honeyOak, p.g);
-      for (const y of [0.86, 1.3, 1.74]) {
+      for (const y of BK ? [0.86, 1.3, 1.74] : [0.86, 1.3, 1.74]) {
         p.box(x0 + 0.015, x1 - 0.015, y, y + 0.025, F - deep, F - 0.01, honeyOak);
         p.box(x0 + 0.03, x1 - 0.03, y - 0.012, y, F - deep + 0.03, F - 0.03, mat.ledStrip);
       }
@@ -1903,21 +2207,28 @@ export function furnish(scene, M, mat, version = "main") {
     }, { src: "niche", x: [0, 1] });
     p.cyl(-0.76 + dn, F - 0.12, 0.05, sy[0], sy[0] + 0.205, mat.linenSage, 16, 0.065); p.cyl(-0.6 + dn, F - 0.12, 0.04, sy[1], sy[1] + 0.145, mat.planter, 16);
     for (let k = 0; k < 4; k++) p.box(-0.8 + dn + k * 0.03, -0.775 + dn + k * 0.03, sy[2], sy[2] + 0.185 - (k % 2) * 0.03, F - 0.2, F - 0.04, k % 2 ? mat.linenBlush : mat.walnut);
-    // Walnut sideboard: 50 cm deep, south end square against the north chamfer (C″ / Cut).
+    // Walnut sideboard: Main's finish (two-part carcass, same fronts), square against the cut, 50 cm deep.
     p.label("walnut sideboard", p => {
       p.box(Cut, N - 0.02, 0.12, 0.8, W0, B, mat.walnut);
+      p.box(Cut, N - 0.02, 0.8, 0.83, W0, B, mat.walnut);
       fronts(p, Cut, N - 0.02, 0.12, 0.8, B, 0.45);
       p.box(Cut + 0.02, N - 0.05, 0, 0.12, W0, B - 0.06, mat.darkTop);
-      p.box(Cut, N - 0.02, 0.8, 0.83, W0, B + 0.01, mat.walnut);
     });
-    p.pebble((Cut + N) / 2, 1.6, 0.92, 0.8, P + 0.012, mat.mirror, true);
+    p.pebble(0.38875, 1.6, 0.92, 0.8, P + 0.012, mat.mirror, true);  // centred on the wall between the niche-mass cut (y 7.487) and the north wall (y 9.2905)
     p.cyl(0.15, 0.3 + dz, 0.07, 0.83, 1.02, mat.planter, 16, 0.05); p.cyl(1.3, 0.28 + dz, 0.06, 0.83, 1.0, mat.stoneTable, 16, 0.045);
     p.cyl(1.05, 0.3 + dz, 0.045, 0.83, 0.88, mat.blackSteel, 16);
   }), "buffet wall");
-  plant(15.16, 8.15, 0.5, 0.06, 0.83);
-  // 2.25 hp split on the buffet wall panel, copied from Karim's version: 1.05 W × 0.30 H × 0.23 D, top 2.42.
-  ac(14.967, 8.492, "E", 2.42, 1.05, 0.3, 0.23, true);
-  item(20.474, 9.5, "S", p => {  // coffee corner (DWG 0.60 deep; 0.66 here for the flip desk), column to wall: walnut base, marble top, lit shelves
+  plant(version === "kareems-changes" ? 15.124 : version === "karims-version" ? 15.16 : 15.04, 8.15, 0.5, 0.06, 0.83);
+  // 2.25 hp split on the buffet wall panel (x 14.852; Kareem's 14.972), centred on the pebble mirror.
+  // Main (10 Nov 2026): mirror + AC centred on the wall from the niche-mass cut (y 7.487) to the north
+  // wall (y 9.5045), centre y 8.49575 (moved 20.13 cm south from the old panel centre 8.697).
+  // 1.05 W x 0.30 H x 0.23 D, top 2.42, underside 0.12 over the mirror top (2.00) and 0.18 under the ceiling.
+  // Main (Karim 2 Dec 2026): Carrier 3 HP indoor unit, 108.2 W x 33.8 H x 22.5 D, centred over the sideboard and mirror,
+  // underside 2.112, top 2.45, 15 cm under the 2.60 ceiling.
+  if (version === "kareems-changes") ac(14.972, 8.38875, "E", 2.45, 1.082, 0.338, 0.225, true);  // centred cut (7.487) to the straightened north wall (9.2905, hall 7.22)
+  else if (version === "karims-version") ac(14.972, 8.697, "E", 2.42, 1.05, 0.3, 0.23, true);
+  else if (NCAC) ac(14.852, 8.79, "E", 2.42, 1.05, 0.3, 0.23, true);
+  item(20.474, 9.286, "S", p => {  // Main 29 Nov 2026: on the straightened north wall (y 9.2905), east of the restored column. coffee corner (DWG 0.60 deep; 0.66 here for the flip desk), column to wall: walnut base, marble top, lit shelves
     // Two bays: left = a pair of doors (درفة) over Karim's flip desk, stowed on its casters on the floor (water
     // dispenser sits on the top above it); right = drawer stack top to bottom. Opens with a tap / E in Walk.
     // رخامة top 1.00 AFF (was 0.92), 3 cm thick; the desk bay is 1.055 W x 0.625 D x 0.95 H clear for the closed
@@ -1952,10 +2263,7 @@ export function furnish(scene, M, mat, version = "main") {
     // 1.36 AFF. Two openables, used in turn (the engine runs one motion per tap, and the lid must clear the marble):
     // open the coffee corner (doors), "flip desk" rolls it 0.80 out, "flip desk lid" lifts the lid and monitor.
     const xd = (-0.75 + X) / 2, out = 0.8;
-    const desk = new THREE.Group(), r = part(desk); desk.position.set(xd, 0, 0.02);
-    q.label("flip desk", w => {  // a part of its own: Move and Resize picks and saves it (e2e J053 / J180 / J304); its openable rolls `desk` inside
-      w.g.add(desk);
-    });
+    const desk = new THREE.Group(), r = part(desk); desk.position.set(xd, 0, 0.02); c.add(desk);
     for (const x of [-0.46, 0.46]) for (const z of [0.04, 0.56]) {
       r.cyl(x, z, 0.022, 0.005, 0.045, mat.blackSteel, 16);  // caster wheel
       r.box(x - 0.02, x + 0.02, 0.045, 0.05, z - 0.02, z + 0.02, mat.blackSteel);  // caster plate
@@ -1982,9 +2290,9 @@ export function furnish(scene, M, mat, version = "main") {
     for (const x of [-0.46, 0.46]) l.cyl(x, 0.155, 0.007, -0.201, 0.061, mat.blackSteel, 8).rotation.x = Math.atan2(0.25, 0.08);  // gas struts
     desk.userData.openable = { id: "coffee-flip-desk", label: "Flip desk", leaves: [{ obj: desk, slide: new THREE.Vector3(0, 0, out) }],
       anchor: new THREE.Vector3(0, 0.6, 0.98), reach: 1.8, duration: 0.9 };
-    // The lid's cue follows the lid (rolled out with the desk, lifted with the lid: e2e J008), in the lid's own frame.
+    // The lid's cue is set where the lid sits once the desk is rolled out (cues stay where they were built).
     lid.userData.openable = { id: "coffee-flip-desk-lid", label: "Flip desk lid", leaves: [{ obj: lid, axis: "x", open: -Math.PI / 2 }],
-      anchor: new THREE.Vector3(0, 0.05, 0.45), follow: true, reach: 1.8, duration: 0.8 };
+      anchor: new THREE.Vector3(0, 0.05, out + 0.45), reach: 1.8, duration: 0.8 };
     p.box(-0.75, 0.75, T - 0.03, T, 0, F + 0.02, mat.marbleTop);
     p.label("two lit floating shelves", p => {
       for (const y of [1.63, 1.88]) { p.box(-0.75, 0.75, y, y + 0.035, 0, 0.28, mat.oakVeneer); p.box(-0.73, 0.73, y - 0.012, y, 0.03, 0.26, mat.ledStrip); }
@@ -2010,8 +2318,10 @@ export function furnish(scene, M, mat, version = "main") {
       p.box(-0.68, -0.39, 0.93, 0.95, 0.3, 0.44, mat.chrome);
     }).position.y = T - 0.92;
   });
-  item(16.95, 9.5, "S", p => p.box(-1.0, 1.0, 2.5, 2.52, 0.02, 0.22, mat.ledStrip));
-  if (["kareems-changes", "karims-version"].includes(version)) item(18.55, 9.502, "S", p => {
+  // (Main, 7 Nov 2026: the dining window's LED bar is now the curtain pocket's LED.)
+  // Main (dad's review, Karim 11 Nov 2026): the old fold-down monitor desk is gone (the flip desk in the coffee corner
+  // replaced it); its 45 cm socket stays. Karim's version keeps it.
+  if (version === "karims-version") item(18.55, 9.502, "S", p => {
     const c = new THREE.Group(), q = part(c), leaves = []; p.g.add(c);
     // Shallow wall-mounted box: clear monitor cavity and bottom-hinged worktop.
     q.box(-0.42, 0.42, 0.75, 1.425, 0, 0.025, mat.limewash);
@@ -2045,7 +2355,7 @@ export function furnish(scene, M, mat, version = "main") {
     leaves.push({ obj: door, axis: "x", open: -105 * Math.PI / 180 });
     c.userData.openable = { id: "dining-fold-down-desk", label: "Fold-down desk", leaves, anchor: new THREE.Vector3(0, 1.38, front + 0.06), reach: 1.8, duration: 0.6 };
   });
-  plant(20.75, 5.77, 1.7, 0.25);  // in the pier between the sofa window and the slider, between their curtain stacks
+  plant(20.75, 6.25, 1.5, 0.25);  // in the pier between the sofa window and the slider, north of the divider curtain's stack (Main 11 Nov 2026: was 5.77, h 1.7)
 
   // --- Terrace: decking, L bench, lounge set, BBQ counter ----------
   const T = { x0: 21.47, x1: 24.76, y0: 1.78, y1: 9.4 };  // no pergola, per the client
@@ -2058,20 +2368,130 @@ export function furnish(scene, M, mat, version = "main") {
     for (const s of [-1, 1]) p.box(s * w - (s > 0 ? 0.025 : 0), s * w + (s < 0 ? 0.025 : 0), b0, b1, 0, D, mat.limewash);
     for (let y = b0 + 0.045; y < b1 - 0.04; y += 0.05) p.box(-w + 0.025, w - 0.025, y, y + 0.03, D - 0.04, D - 0.005, mat.limewash).rotation.x = -0.5;
   });
-  item(25.14, 3.6, "W", p => {  // L-shaped built-in bench, east and south
-    p.box(-1.65, 1.65, 0, 0.42, 0, 0.6, mat.walnut);
-    p.box(-1.65, 1.65, 0.42, 0.55, 0.02, 0.6, mat.boucle, 0.04);
-    p.box(-1.65, 1.65, 0.55, 0.95, 0, 0.18, mat.boucle, 0.06);
-    p.box(-1.62, 1.62, 0.02, 0.04, 0.55, 0.6, mat.ledStrip);
-    [mat.linenSage, mat.linenBlush, mat.linenSlate, mat.cushionMustard, mat.linenBlush].forEach((c, k) => { const m = p.box(-1.3 + k * 0.62 - 0.22, -1.3 + k * 0.62 + 0.22, 0.55, 0.95, 0.18, 0.32, c, 0.08); m.rotation.x = -0.15; });
-  });
-  item(23.42, T.y0, "N", p => {
-    p.box(-1.1, 1.1, 0, 0.42, 0, 0.6, mat.walnut);
-    p.box(-1.1, 1.1, 0.42, 0.55, 0.02, 0.6, mat.boucle, 0.04);
-    p.box(-1.1, 1.1, 0.55, 0.95, 0, 0.18, mat.boucle, 0.06);
-    [mat.linenSlate, mat.cushionMustard, mat.linenSage].forEach((c, k) => { const m = p.box(-0.7 + k * 0.7 - 0.22, -0.7 + k * 0.7 + 0.22, 0.55, 0.95, 0.18, 0.32, c, 0.08); m.rotation.x = -0.15; });
-  });
-  item(23.4, 3.4, "S", p => p.cyl(0, 0, 0.45, 0, 0.38, mat.stoneTable, 40));
+  // L built-in seat on the east and south parapets (Main, 31 Oct 2026, Karim; DWG 2furni L): from the parapet face a
+  // 0.28 brick planter (top 0.61, pots on it; not on the parapet top), a 0.10 masonry back rising 0.50 above the seat
+  // (top 0.95), then a 0.80 seat (Karim 2 Dec 2026, was 0.60): hollow storage under lift-up teak lids (top 0.40, 5 cm
+  // cushion to 0.45).
+  // Planter 0.28 (Karim 15 Nov 2026, was 0.20): wide enough that the back's seat face lines up with the east pier's
+  // face (x 24.7634, 0.38 from the parapet), so the east leg runs on to the pier (y 5.5, was 5.443) and the pier closes
+  // the planter: no return, no step. 0.98 from the parapet in all; the seat moved 8 cm out on both legs. The south leg
+  // starts on the house wall face (x 21.4723, was 21.489). A fixed seat in the corner.
+  // Front (Karim's section, 12 Nov 2026): the WPC cladding over the brick front comes down flush with the
+  // lid and turns back under itself as a 6 cm lip, 6 cm off the floor; the brick under it is recessed 6 cm; the LED
+  // strip sits under that lip and washes the floor (no strip up at the lid any more).
+  // A soft warm glow on the floor in front of a toe-kick LED (browser only: check_furnish's node run has no canvas).
+  // Plan rectangle [X0, X1] x [Y0, Y1] at floor level; `bright` names the edge under the LED ("N", "S", "E" or "W" side).
+  let glowTex = null;
+  const floorGlow = (X0, X1, Y0, Y1, bright) => {
+    if (typeof document === "undefined") return;
+    if (!glowTex) {
+      const cv = document.createElement("canvas"); cv.width = 4; cv.height = 128;
+      const g2 = cv.getContext("2d"), gr = g2.createLinearGradient(0, 0, 0, 128);
+      gr.addColorStop(0, "rgba(255,179,97,1)"); gr.addColorStop(0.25, "rgba(255,170,90,0.55)"); gr.addColorStop(1, "rgba(255,160,80,0)");
+      g2.fillStyle = gr; g2.fillRect(0, 0, 4, 128);
+      glowTex = new THREE.CanvasTexture(cv); glowTex.colorSpace = THREE.SRGBColorSpace;
+    }
+    const m = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false });
+    adopt(m);
+    const W = X1 - X0, H = Y1 - Y0, g = mesh(new THREE.PlaneGeometry(1, 1), m, root, false);
+    g.castShadow = g.receiveShadow = false;
+    g.rotation.order = "YXZ";
+    g.rotation.x = -Math.PI / 2;  // lie flat; texture v=1 (top of the canvas, brightest) points to plan +y
+    g.rotation.y = { N: 0, S: Math.PI, E: -Math.PI / 2, W: Math.PI / 2 }[bright];
+    const across = bright === "N" || bright === "S";
+    g.scale.set(across ? W : H, across ? H : W, 1);
+    const cx = (X0 + X1) / 2, cy = (Y0 + Y1) / 2;
+    g.position.set(cx, levelAt(cx, cy) + 0.003, -cy);
+    g.renderOrder = 2;
+  };
+  {
+    const PX = 25.143, PY = 1.78, WX = 21.4723, EY = 5.5;                       // parapet faces, house wall, pier face (DWG)
+    // Main (Karim 2 Dec 2026): 1.18 from the parapet = planter 0.28 + back 0.10 + seat 0.80. The planter is solid brick to
+    // 0.61 with the plant pots on it (0.61-0.95, the parapet 1.10); the back's seat face is on the east pier face again.
+    const PIER = 24.7634, PW = 0.28, SD = 0.80, PLT = 0.61;
+    const p1x = PX - PW, p1y = PY + PW, b1x = p1x - 0.1, b1y = p1y + 0.1;        // planter strip, back wall (Main: b1x = PIER + 0.03)
+    const s1x = b1x - SD, s1y = b1y + SD;                                        // seat front
+    const IX = 23.3, IY = 3.0, SEAT = 0.36, LID = 0.04, CUSH = 0.05, BACK = 0.95;
+    const CL = 0.02, RC = 0.06, FW = 0.12;  // WPC cladding, the toe recess (6 deep, 6 high), front wall depth (brick + WPC)
+    item(IX, IY, "S", p => {
+      // a plan rectangle [X0, X1] x [Y0, Y1] from height y0 to y1 (this item faces S: local x = plan x, z = -plan y)
+      const pb = (q, X0, X1, Y0, Y1, y0, y1, m, r = 0) => q.box(X0 - IX, X1 - IX, y0, y1, IY - Y1, IY - Y0, m, r);
+      // planter: brick 0.28 against the parapets to 0.61, run on to the house wall and the east pier (they close its ends)
+      pb(p, WX, PX, PY, p1y, 0, PLT - 0.02, mat.render);
+      pb(p, p1x, PX, p1y, EY, 0, PLT - 0.02, mat.render);
+      pb(p, WX, PX, PY, p1y, PLT - 0.02, PLT, mat.darkTop);
+      pb(p, p1x, PX, p1y, EY, PLT - 0.02, PLT, mat.darkTop);
+      // masonry back, rendered, with a stone coping
+      pb(p, WX, p1x, p1y, b1y, 0, BACK - 0.02, mat.render);
+      pb(p, b1x, p1x, b1y, EY, 0, BACK - 0.02, mat.render);
+      pb(p, WX, p1x, p1y, b1y, BACK - 0.02, BACK, mat.stoneTable, 0.004);
+      pb(p, b1x, p1x, b1y, EY, BACK - 0.02, BACK, mat.stoneTable, 0.004);
+      // storage boxes: floor, the front (brick + WPC, toe recess + LED), end walls and module dividers
+      pb(p, WX, s1x, b1y, s1y - FW, 0, 0.05, mat.concrete);
+      pb(p, s1x + FW, b1x, s1y, EY, 0, 0.05, mat.concrete);
+      pb(p, WX, s1x + FW, s1y - FW, s1y - CL, RC + CL, SEAT, mat.render);           // south front: brick above the lip
+      pb(p, s1x + CL, s1x + FW, s1y - FW, EY, RC + CL, SEAT, mat.render);           // east front: brick above the lip
+      pb(p, WX, s1x + FW, s1y - FW, s1y - RC, 0, RC, mat.render);                   // south brick base, recessed 6 cm
+      pb(p, s1x + RC, s1x + FW, s1y - FW, EY, 0, RC, mat.render);                   // east brick base, recessed 6 cm
+      pb(p, WX, s1x + CL, s1y - CL, s1y, RC, SEAT, mat.walnut);                     // south WPC cladding, flush with the lid
+      pb(p, s1x, s1x + CL, s1y - CL, EY, RC, SEAT, mat.walnut);                     // east WPC cladding
+      pb(p, WX, s1x + RC, s1y - RC, s1y - CL, RC, RC + CL, mat.walnut);             // south WPC lip, turned back under
+      pb(p, s1x + CL, s1x + RC, s1y - RC, EY, RC, RC + CL, mat.walnut);             // east WPC lip
+      pb(p, WX + 0.02, s1x + 0.0375, s1y - 0.045, s1y - 0.03, RC - 0.008, RC, mat.ledStrip);  // LED under the south lip
+      pb(p, s1x + 0.03, s1x + 0.045, s1y - 0.0375, EY - 0.02, RC - 0.008, RC, mat.ledStrip);  // LED under the east lip
+      pb(p, s1x + FW, b1x, b1y, s1y - FW, 0, SEAT, mat.render);                     // corner: solid, fixed top
+      pb(p, WX, WX + 0.05, b1y, s1y - FW, 0, SEAT, mat.render);                     // west end
+      pb(p, s1x + FW, b1x, EY - 0.05, EY, 0, SEAT, mat.render);                     // north end
+      pb(p, s1x, b1x, b1y, s1y, SEAT, SEAT + LID, mat.walnut, 0.005);              // corner top
+      pb(p, s1x + 0.02, b1x - 0.02, b1y + 0.02, s1y - 0.02, SEAT + LID, SEAT + LID + CUSH, mat.boucle, 0.025);
+      const sx = (s1x - WX) / 4, sy = (EY - s1y) / 4;
+      for (let k = 1; k < 4; k++) {                                                // dividers under the lid joints
+        pb(p, WX + k * sx - 0.025, WX + k * sx + 0.025, b1y, s1y - FW, 0.05, SEAT, mat.render);
+        pb(p, s1x + FW, b1x, s1y + k * sy - 0.025, s1y + k * sy + 0.025, 0.05, SEAT, mat.render);
+      }
+      // hinged lids, one openable each: teak boards and cushion (the LED is down at the floor now)
+      const lid = (k, south) => {
+        const c = new THREE.Group(), b = new THREE.Group(), h = new THREE.Group(), q = part(h);
+        p.g.add(c); c.add(b); b.add(h);
+        const w = (south ? sx : sy) / 2 - 0.004;
+        // b: on the hinge line at the back wall face, its -z pointing to the seat front; h: the leaf, turning about x
+        if (south) b.position.set(WX + (k + 0.5) * sx - IX, SEAT, IY - b1y);
+        else { b.position.set(b1x - IX, SEAT, IY - (s1y + (k + 0.5) * sy)); b.rotation.y = Math.PI / 2; }
+        q.box(-w, w, 0, LID, -SD, -0.004, mat.walnut, 0.005);                                   // teak lid, 0.80 to the lip
+        q.box(-w + 0.02, w - 0.02, LID, LID + CUSH, -SD + 0.02, -0.03, mat.boucle, 0.025);           // seat cushion
+        const ax = b.position.x - (south ? 0 : SD / 2), az = b.position.z + (south ? SD / 2 : 0) * -1;
+        c.userData.openable = { id: `terrace-seat-${south ? "s" : "e"}${k + 1}`, label: "Seat storage", leaves: [{ obj: h, axis: "x", open: 78 * Math.PI / 180 }],
+          anchor: new THREE.Vector3(ax, SEAT + 0.12, az), reach: 1.8, duration: 0.7 };
+      };
+      for (let k = 0; k < 4; k++) { lid(k, true); lid(k, false); }
+      // back cushions on the masonry back
+      [mat.linenSage, mat.linenBlush, mat.linenSlate, mat.cushionMustard].forEach((m, k) => {
+        const c = pb(p, WX + 0.2 + k * 0.68, WX + 0.64 + k * 0.68, b1y + 0.04, b1y + 0.18, SEAT + LID + CUSH, 0.85, m, 0.06); c.rotation.x = 0.15;
+      });
+      [mat.linenSlate, mat.linenSage, mat.linenBlush, mat.cushionMustard].forEach((m, k) => {
+        const c = pb(p, b1x - 0.18, b1x - 0.04, s1y + 0.15 + k * 0.68, s1y + 0.59 + k * 0.68, SEAT + LID + CUSH, 0.85, m, 0.06); c.rotation.z = -0.15;
+      });
+    });
+    floorGlow(WX, s1x, s1y - RC, s1y + 0.35, "S");                                 // the LED's wash on the deck
+    floorGlow(s1x - 0.35, s1x + RC, s1y, EY, "E");
+    // pots on the planter top (not on the parapet top): grasses along both legs, a taller one at the west end
+    // (pots on the parapet side of the 0.28 planter, the spike lights in front of them on the seat side)
+    for (let x = 21.75; x < PX - 0.1; x += 0.45) plant(x, PY + 0.11, 0.6, 0.08, PLT);
+    for (let y = p1y + 0.3; y < EY - 0.2; y += 0.45) plant(PX - 0.11, y, 0.6, 0.08, PLT);
+    plant(21.62, PY + 0.11, 1.3, 0.09, PLT);
+    // Plant spike lights (dad's review, Karim 11 Nov 2026): low-voltage uplights staked in the soil strip, washing the
+    // plants and parapet: the spotlights above the L-seat, hard-wired from the lighting outlet at the planter corner
+    // (Karim 12 Nov 2026: no socket any more; terrace plate, key 3).
+    const SOIL = PLT;
+    const LS = p1y - 0.07, LE = p1x + 0.07;                                         // light line, 7 cm off the back
+    for (const [x, y] of [[22.2, LS], [23.15, LS], [24.1, LS], [LE, LS], [LE, 2.95], [LE, 3.95], [LE, 4.95]])
+      named(item(x, y, "S", q => {
+        q.cyl(0, 0, 0.007, SOIL, SOIL + 0.14, mat.blackSteel, 8);           // stake
+        q.cyl(0, 0, 0.026, SOIL + 0.14, SOIL + 0.21, mat.blackSteel, 16);   // head, aimed up
+        q.cyl(0, 0, 0.02, SOIL + 0.21, SOIL + 0.215, mat.ledStrip, 16);     // lens
+      }), "plant spike light");
+  }
+  item(22.826, 3.998, "S", p => p.cyl(0, 0, 0.45, 0, 0.38, mat.stoneTable, 40));  // table, on the DWG table's centre
   item(T.x1, 7.1, "W", p => sofa(p, 2.1, 0.9, mat.boucle, [mat.linenSage, mat.linenBlush, mat.linenSlate]));
   for (const y of [6.3, 7.9]) item(22.1, y, "E", p => {
     p.box(-0.4, 0.4, 0.05, 0.6, 0, 0.8, mat.walnut, 0.02);
@@ -2080,27 +2500,29 @@ export function furnish(scene, M, mat, version = "main") {
   });
   item(23.35, 7.1, "S", p => p.box(-0.35, 0.35, 0, 0.4, -0.45, 0.45, mat.walnut, 0.02));
   item((T.x0 + T.x1) / 2, 9.27, "S", p => {  // DWG BBQ counter, front at y 8.80 (no sink, per the client)
-    const len = T.x1 - T.x0;
-    p.box(-len / 2, len / 2, 0.08, 0.9, 0, 0.47, mat.walnut);
-    p.box(-len / 2, len / 2, 0, 0.08, 0.04, 0.43, mat.darkTop);
-    fronts(p, -len / 2, len / 2, 0.08, 0.9, 0.47, 0.55);
+    // Base as the L-seat (Karim 12 Nov 2026): the front comes down to 6 cm and turns back under as a 6 cm lip, the
+    // brick base under it is recessed 6 cm, and the LED strip under the lip washes the floor (the strip along the top
+    // of the splashback is gone).
+    const len = T.x1 - T.x0, RC = 0.06, CL = 0.02;
+    p.box(-len / 2, len / 2, RC + CL, 0.9, 0, 0.47, mat.walnut);
+    p.box(-len / 2, len / 2, RC, RC + CL, 0.47 - RC, 0.47, mat.walnut);                 // the lip, turned back under
+    p.box(-len / 2, len / 2, 0, RC, 0, 0.47 - RC, mat.render);                          // brick base, recessed 6 cm
+    p.box(-len / 2 + 0.03, len / 2 - 0.03, RC - 0.008, RC, 0.47 - 0.045, 0.47 - 0.03, mat.ledStrip);  // LED under the lip
+    fronts(p, -len / 2, len / 2, RC, 0.9, 0.47, 0.55);
     p.box(-len / 2, len / 2, 0.9, 0.94, 0, 0.49, mat.stoneTable);
     p.box(-len / 2, len / 2, 0.94, 1.3, 0, 0.02, mat.stoneTable);
-    p.box(-len / 2 + 0.05, len / 2 - 0.05, 1.28, 1.3, 0.02, 0.05, mat.ledStrip);
     p.box(-0.9, -0.1, 0.94, 1.12, 0.05, 0.45, mat.chrome, 0.02);
     p.box(-0.9, -0.1, 1.12, 1.18, 0.05, 0.4, mat.blackSteel, 0.02);
   });
-  for (const [x, y, h] of [[21.8, 4.75, 1.9], [24.5, 5.75, 1.8], [24.45, 8.45, 1.7]]) plant(x, y, h, 0.28);
+  floorGlow(T.x0, T.x1, 9.27 - 0.47 - 0.35, 9.27 - 0.47 + 0.06, "N");                // the BBQ counter LED's wash on the deck
+  for (const [x, y, h] of [[21.8, 4.75, 1.9], [24.48, 5.81, 1.8], [24.45, 8.45, 1.7]]) plant(x, y, h, 0.28);
   for (const y of [5.0, 8.6]) sconce(T.x0, y, "E", 2.0);
-  item(23.3, 1.42, "N", p => p.box(-1.85, 1.85, 1.1, 1.35, 0, 0.36, mat.render));  // planter troughs on the parapets
-  item(25.4, 3.5, "W", p => p.box(-1.9, 1.9, 1.1, 1.35, 0, 0.36, mat.render));
-  for (let x = 21.7; x < 25.0; x += 0.45) plant(x, 1.6, 1.2, 0.1, 1.2);
-  for (let y = 2.0; y < 5.4; y += 0.45) plant(25.22, y, 1.2, 0.1, 1.2);
-  plant(21.85, 2.2, 1.9, 0.3);
+  if (version === "kareems-changes") sconce(21.47, 2.45, "E", 2.2);  // Wall light south of the terrace window, shown on the electrical plan.
 
   // --- Ceilings: downlights in every indoor room, linear AC grilles in the living spaces ---------
+  // Main (4 Nov 2026): its spots are the electrical plan's (electrical-kareems-changes.json, electrical.js), not this grid.
   const rooms = {};
-  for (const f of M.floor) if (f.kind !== "outdoor") (rooms[f.room] ??= []).push(f.outer);
+  if (version !== "kareems-changes") for (const f of M.floor) if (f.kind !== "outdoor") (rooms[f.room] ??= []).push(f.outer);
   for (const [name, rings] of Object.entries(rooms)) {
     for (const ring of rings) {
       const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
@@ -2130,12 +2552,12 @@ export function furnish(scene, M, mat, version = "main") {
     for (const m of late) fade(m, t);
     for (const L of lamps) L.intensity = 1.5 * L.userData.power * t;
   }
-  return { root, ceilingBits, setReveal };
+  return { root, ceilingBits, setReveal, pockets };
 }
 
 function collect(obj) {
   const out = [];
-  obj.traverse(o => o.material && out.push(o.material));
+  obj.traverse(o => o.material && out.push(...[o.material].flat()));  // a box may carry one material per face
   return out;
 }
 
@@ -2168,8 +2590,7 @@ function roundRect(s, x0, x1, y0, y1, r) {
 }
 
 // A gathered curtain: a vertical sheet with soft folds, `w` wide and `h` tall, centred at 0.
-function curtainGeometry(w, h) {
-  const folds = Math.max(3, Math.round(w / 0.12));
+function curtainGeometry(w, h, folds = Math.max(3, Math.round(w / 0.12))) {
   const g = new THREE.PlaneGeometry(w, h, folds * 6, 1);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin((p.getX(i) / w) * folds * Math.PI * 2) * 0.035);

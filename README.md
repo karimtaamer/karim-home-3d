@@ -226,7 +226,7 @@ and `dwg/main.dxf` are the retired pre-25-Oct Main layout. Nothing on the page l
 | Engineer Electrical Plan (was Light and Power Plan) | `light-power-plan` (`?v=engineer-electrical-plan` also opens it) | `dwg/light-power-plan.dxf` (a byte copy of Main's `dwg/kareems-changes.dxf`, 2026-11-23) | `*-light-power-plan.*` (copies of Main's; its furnish runs Main's branches); its own electrical layer, the site engineer's latest drawings only (below) |
 | Final Electrical | `final-electrical` | `dwg/final-electrical.dxf` (a byte copy of `dwg/light-power-plan.dxf`, 2026-11-23) | `*-final-electrical.*` (copies of the Light and Power Plan's; its furnish runs Main's branches); its own electrical layer: the engineer's plus Karim's final comments (below) |
 | Karim's version | `kareems-changes` | `dwg/karims-version.dxf` (a copy of Main's `dwg/kareems-changes.dxf`, 2026-10-26, before Main's laundry/WC change) | `model-karims-version.js`, `drawing-karims-version.json`, `tour-karims-version.json`, `spots-karims-version.json` |
-| Nagham's version | `naghams-changes` | `dwg/naghams-changes.dxf` (a copy of the retired Shifted Bedroom drawing, 2026-10-24) | `model-naghams-changes.js`, `drawing-naghams-changes.json`, `tour-naghams-changes.json`, `spots-naghams-changes.json` |
+| Nagham's version | `naghams-changes` | `dwg/naghams-changes.dxf` (a byte copy of Main's `dwg/kareems-changes.dxf`, 8 Dec 2026; her earlier plan is in git tag `backup/naghams-changes-pre-sync-2026-12-08`) | `*-naghams-changes.*` (copies of Main's as of 8 Dec 2026, Main 29d6912; its furnish runs Main's branches), plus its own `electrical-naghams-changes.json` (Main's electrical layer) |
 
 The notes below on Bigger / Shifted Bedroom are history: they explain where Nagham's and Karim's plans came from.
 
@@ -386,6 +386,14 @@ N=dwg/naghams-changes.dxf
     --window 192.2087,-112.47,1.5,2.1,frosted
 ~/.dwg-tools/bin/python build_drawing.py $N --model model-naghams-changes.js --out drawing-naghams-changes.json
 ```
+
+**Nagham's version synced to Main (8 Dec 2026, Nagham's request).** Everything of hers was replaced by a copy of Main at
+`29d6912`: DXF, model, drawing, spots, move-origins and electrical are byte copies of Main's, the tour only has its comment
+changed, `furnish-naghams-changes.js` / `materials-naghams-changes.js` are Main's with their headers changed (the furnish
+still starts `if (version === "naghams-changes") version = "kareems-changes";`). Same `build_flags.json` flags as Main,
+a `nc-column-face` lock, Main's words in `spotnames.js`, and `check_furnish.py` checks it as exactly Main. Her version is
+the starting point for her next changes; her previous files are in `/workspace/naghams-version-backup-2026-12-08/` (outside
+the repo) and git tag / branch `backup/naghams-changes-pre-sync-2026-12-08`.
 
 **New As-built (16 Nov 2026)** starts as an exact copy of Main for checking the plan against the flat on site: DXF,
 model, drawing, electrical, spots and move-origins are byte copies of Main's, the tour only has its comment changed, and

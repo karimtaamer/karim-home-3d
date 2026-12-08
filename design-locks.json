@@ -127,6 +127,31 @@
       ]
     },
     {
+      "id": "nc-column-face",
+      "version": "naghams-changes",
+      "what": "Reception column face in Nagham's version (a copy of Main since 8 Dec 2026) at plan x 17.542 (DWG 207.9471), as the DXF and survey draw it, not the inflated 17.862.",
+      "model": "model-naghams-changes.js",
+      "face_x": 17.542,
+      "y_range": [
+        5.3914,
+        5.7114
+      ],
+      "tol": 0.003,
+      "decided_by": "Karim",
+      "date": "2026-12-08",
+      "ref": "kc-column-face; naghams-changes synced to Main 8 Dec 2026",
+      "names": [
+        "reception column",
+        "tv column",
+        "column face",
+        "column by the tv",
+        "عمود الريسبشن",
+        "عمود الصالة",
+        "عمود التلفزيون",
+        "عمود التليفزيون"
+      ]
+    },
+    {
       "id": "kc-tv-wall-flush",
       "version": "kareems-changes",
       "what": "Reception TV library (TV box) face: item x + TV box depth = 17.5822. Since 3 Dec 2026 (v8, the engineer draws the column 32 deep) the box face is 4 cm proud of the model's column face (17.542, locked by kc-column-face); was flush at 17.542 (item x + 0.2922).",

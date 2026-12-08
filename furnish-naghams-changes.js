@@ -848,6 +848,8 @@ export function furnish(scene, M, mat, version = "main") {
     const champagne = mat.brass.clone(); champagne.color.setRGB(0.78, 0.67, 0.51); champagne.roughness = 0.5;  // brushed champagne bronze
     champagne.clippingPlanes = mat.brass.clippingPlanes;
     const steel = mb ? mat.brushedNickel : mat.chrome;  // Main (Dec 2026, renders): brushed steel shower set and screen frame
+    const glassEdge = mat.clearGlass.clone(); glassEdge.color.setHex(0x8fc9ae); glassEdge.opacity = 0.7;
+    const shelfGlass = mat.clearGlass.clone(); shelfGlass.opacity = 0.32;  // Nagham's glass shelves
     // Main, Dec 2026 (Karim, designer's renders): his own tiles. Blue behind the WC and all round the shower, light grey
     // marble on the vanity, door and east walls and the whole floor. index.html lines every bathroom in the shared stone
     // and floors every wet room in it (guest bath, laundry too), so this room's own lining and floor are swapped here: the
@@ -939,11 +941,35 @@ export function furnish(scene, M, mat, version = "main") {
       const inner = mb ? mat.bathGrayTile : mat.stoneWall, face = mb ? [inner, inner, inner, inner, mat.bathBlueTile, inner] : inner;
       const box = (...a) => (mb ? tiled(p.box(...a)) : p.box(...a));
       box(-w - 0.02, w + 0.02, 0, floors[0], -D, 0, face);                                    // solid below the first floor
-      for (const y of floors.slice(1)) box(-w - 0.02, w + 0.02, y - t, y, -D, 0, inner);      // slab shelves
+      if (OWN) {  // Nagham (8 Dec 2026): the two shelf dividers are 1 cm clear glass (slight green tint, greener edge), top faces kept at 1.19 / 1.485
+        for (const y of floors.slice(1)) {
+          p.box(-w, w, y - 0.01, y, -d + 0.005, 0.058, shelfGlass);
+          p.box(-w, w, y - 0.01, y, 0.05, 0.058, glassEdge);                                   // green-tinted front edge
+        }
+      } else for (const y of floors.slice(1)) box(-w - 0.02, w + 0.02, y - t, y, -D, 0, inner);  // slab shelves
       box(-w - 0.02, w + 0.02, top, M.ceiling, -D, 0, face);                                  // above the top
       for (const x of [-1, 1]) box(x < 0 ? -w - 0.02 : w, x < 0 ? -w : w + 0.02, floors[0], top, -D, 0, face);  // side linings to 0.67
       box(-w, w, floors[0], top, -D, -d, inner);                                              // back lining to 0.135
-      for (const y of [...floors.slice(1).map(y => y - t), top]) p.box(-w + 0.03, w - 0.03, y - 0.015, y - 0.005, -d + 0.02, -d + 0.04, mat.ledStrip);
+      for (const y of [...floors.slice(1).map(y => y - (OWN ? 0.01 : t)), top]) p.box(-w + 0.03, w - 0.03, y - 0.015, y - 0.005, -d + 0.02, -d + 0.04, mat.ledStrip);
+      if (OWN) {  // Nagham (8 Dec 2026): warm LED down both inside sides, a 1.2 cm brushed-steel frame round the opening, and full-height steel corner profiles
+        for (const x of [-1, 1]) {  // side strips, just inside the side linings, near the back
+          const a = x < 0 ? -w : w - 0.008, b = x < 0 ? -w + 0.008 : w;
+          p.box(a, b, floors[0] + 0.02, top - 0.02, -d + 0.012, -d + 0.022, mat.ledStrip);
+        }
+        const F0 = 0.065, F1 = 0.071, fw = 0.012;   // opening plane (north face of the partition, y 7.525), frame 6 mm proud, 1.2 cm face
+        const yb = floors[0], yt = top;
+        p.box(-w - fw, -w, yb - fw, yt + fw, F0, F1, steel);          // left jamb
+        p.box(w, w + fw, yb - fw, yt + fw, F0, F1, steel);            // right jamb
+        p.box(-w - fw, w + fw, yt, yt + fw, F0, F1, steel);           // head
+        p.box(-w - fw, w + fw, yb - fw, yb, F0, F1, steel);           // sill
+        // Corner profiles at the two ends of this partition's shower face: west x 0.590 (meets the west wall), east x 1.421
+        // (local +x of this north-facing item points west, so local x = centre 0.96325 - plan x)
+        const cx = 0.96325, wl = cx - 0.5897, er = cx - 1.4209, cw = 0.012;
+        p.box(wl - cw, wl, 0, M.ceiling, F0, F0 + 0.004, steel);                 // west x 0.590: leg on the shower face
+        p.box(wl - 0.004, wl, 0, M.ceiling, F0, F0 + cw, steel);                 // west: leg on the west-wall return (runs north into the shower)
+        p.box(er, er + cw, 0, M.ceiling, F0, F0 + 0.004, steel);                 // east x 1.421: leg on the shower face
+        p.box(er, er + 0.004, 0, M.ceiling, F0 - cw, F0, steel);                 // east: leg on the east end return (runs south, the partition's end face)
+      }
       for (const [x, y] of [[-0.18, floors[0]], [0.16, floors[1]], [-0.1, floors[2]]]) p.model("models/mbath-bottles.glb", null, x, y, -d + 0.03, { width: 0.2 });
     });
     // Shower set on the 0.21 north build-out face: concealed thermostatic mixer and diverter on the shower's

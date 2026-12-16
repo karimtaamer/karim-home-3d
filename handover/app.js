@@ -701,7 +701,6 @@ function render(keepScroll) {
   $('#app').innerHTML = html;
   navBar(r.name === 'wall' || r.name === 'room' ? 'home' : r.name);
   const wn = $('#wallnav');
-  document.body.classList.toggle('wallmode', r.name === 'wall' && !!WALL[r.key]);
   if (r.name === 'wall' && WALL[r.key] && !WALL[r.key].empty) {
     const k = WALLSEQ.indexOf(r.key);
     wn.hidden = false;
@@ -709,7 +708,8 @@ function render(keepScroll) {
     $('#wPrev').onclick = () => { if (k > 0) location.replace('#/wall/' + WALLSEQ[k - 1]); };
     $('#wNext').onclick = () => { if (k < WALLSEQ.length - 1) location.replace('#/wall/' + WALLSEQ[k + 1]); };
     drawInlineElev(r.key);
-  } else wn.hidden = true;
+  } else { wn.hidden = true; wn.innerHTML = ''; }
+  fixPad();
   if (same) { window.scrollTo(0, y); if ($('#elevscroll')) $('#elevscroll').scrollLeft = ex; } else window.scrollTo(0, 0);
   lastKey = key;
   if (r.name === 'export') bindExport();
@@ -718,8 +718,15 @@ function render(keepScroll) {
   if (r.full && WALL[r.key]) { if (!fwk) openFull(r.key); } else if (fwk) closeFull();
 }
 function refresh() { render(true); if (fwk) drawFull(); }
+// bottom padding / scroll padding = real height of the fixed bars (tab bar + wall nav), so nothing stays under them
+function fixPad() {
+  const nb = $('#nav').offsetHeight, wn = $('#wallnav'), wh = wn.hidden ? 0 : wn.offsetHeight;
+  const st = document.documentElement.style;
+  st.setProperty('--navb', nb + 'px');
+  st.setProperty('--fixb', (nb + wh) + 'px');
+}
 window.addEventListener('hashchange', e => { prevHash = new URL(e.oldURL).hash; render(); });
-window.addEventListener('resize', () => { clearTimeout(refresh.h); refresh.h = setTimeout(() => { if (cur.name === 'wall') drawInlineElev(cur.key); if (fwk) drawFull(); }, 150); });
+window.addEventListener('resize', () => { clearTimeout(refresh.h); refresh.h = setTimeout(() => { fixPad(); if (cur.name === 'wall') drawInlineElev(cur.key); if (fwk) drawFull(); }, 150); });
 
 // clicks (delegated)
 document.addEventListener('click', e => {

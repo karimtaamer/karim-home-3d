@@ -1,6 +1,6 @@
 /* Offline cache for the handover checklist: serve from cache, refresh in the background (stale-while-revalidate).
    Bump CACHE when the files change so old copies are dropped. */
-const CACHE = 'handover-v2-20261216a';
+const CACHE = 'handover-v2-20261216b';
 const FILES = ['/handover/', '/handover/index.html', '/handover/app.js', '/handover/data.js'];
 
 self.addEventListener('install', e => {

@@ -438,7 +438,11 @@ face), then `main_electrical_points.py`: R02_CHANGE brings it to his 2 Dec 2026 
 Plan S09 R02; the Power Plan is followed where the two still disagree, Switches-only points such as the guest WC /
 corridor sensors and the divider curtain box are kept; lighting stays his 1 Dec Lighting Plan), and KARIM_DROP /
 KARIM_CHANGE apply Karim's comments (3 Dec 2026: no shutter switch by the living-room door, the shutter is on the south
-wall; the entrance console socket double at 60 above the seat, `status: "requested"`). `build_electrical.py` (the old
+wall; the entrance console socket double at 60 above the seat, `status: "requested"`). **16 Dec 2026:** R04_DROP /
+R04_CHANGE / R04_ADD (applied after R02, before Karim's) bring it to his Power Plan S07 R04, Switches Plan S09 R04 and
+Lighting Plan S08 R02 (kitchen worktop sockets at 130, reception TV wall re-laid, master bath B3,B4 plate + curtain-box
+LED B4, terrace gola wall lights H4 / H5 and a second terrace-door plate H4-H6, wardrobe LED A6 at the north end; each
+point's note says "16 Dec 2026 R04 sheets: ..."). `build_electrical.py` (the old
 designer layer) is retired and refuses to run without `--overwrite-main`. Note `build_electrical_final_electrical.py` reads
 Main's layer for its `from_main` copies: don't rerun it without checking.
 

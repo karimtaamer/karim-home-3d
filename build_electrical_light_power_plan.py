@@ -301,14 +301,56 @@ for d in P:
 for d in P:
     assert "stack" not in d
 
-if MAIN:  # 2 Dec 2026 R02 sheets, then Karim's 3 Dec 2026 comments (main_electrical_points.py)
-    from main_electrical_points import R02_DROP, R02_CHANGE, KARIM_DROP, KARIM_CHANGE
-    P = [d for d in P if d["id"] not in R02_DROP and d["id"] not in KARIM_DROP]
+if MAIN:  # 2 Dec 2026 R02 sheets, 16 Dec 2026 R04 sheets, then Karim's 3 Dec 2026 comments (main_electrical_points.py)
+    from main_electrical_points import (R02_DROP, R02_CHANGE, R04_DROP, R04_CHANGE, R04_ADD,  # noqa: E402
+                                        KARIM_DROP, KARIM_CHANGE)
+    P = [d for d in P if d["id"] not in R02_DROP and d["id"] not in R04_DROP and d["id"] not in KARIM_DROP]
     byid = {d["id"]: d for d in P}
-    for table, tag in ((R02_CHANGE, "r02"), (KARIM_CHANGE, "karim")):
+    assert not set(R04_DROP) & set(R04_CHANGE), "R04: a point both dropped and changed"
+
+    def r04_place(d, ch):
+        """R04 'reg' [x, y] (+ 'wall'), 'move' [dx, dy], 'r' (his dimensions), in that order; then snap to 'wall'"""
+        log = []
+        if "reg" in ch:
+            d["x"], d["y"] = ch["reg"]
+        if "move" in ch:
+            d["x"], d["y"] = d["x"] + ch["move"][0], d["y"] + ch["move"][1]
+        if "r" in ch:
+            d["x"], d["y"] = dimmed(d["x"], d["y"], ch["r"], log)
+        if "wall" in ch:
+            fx, fy, snap = face(d["x"], d["y"], ch["wall"])
+            d["x"], d["y"] = (fx, d["y"]) if ch["wall"] in "WE" else (d["x"], fy)
+            d["facing"] = OPP[ch["wall"]]
+            if snap > 0.25:
+                issues.append(f"{d['id']}: R04 snap {snap:.2f} m to the {ch['wall']} wall")
+        d["x"], d["y"] = round(d["x"], 4), round(d["y"], 4)
+        if QA:
+            qa.append(f"R04 {d['id']:13s} -> ({d['x']:.3f},{d['y']:.3f}) h {d['h']}  {'; '.join(log)}")
+
+    for table, tag in ((R02_CHANGE, "r02"), (R04_CHANGE, "r04"), (KARIM_CHANGE, "karim")):
+        if tag == "r04":  # R02 is applied; now the R04 sheets' new points, then their moves (Karim's come after)
+            for e in R04_ADD:
+                assert e["id"] not in byid, e["id"]
+                d = {"id": e["id"], "type": e["type"], "room": e["room"], "x": 0.0, "y": 0.0, "h": e["h"], "facing": None,
+                     "label": e["label"], "status": "engineer", "src": e["src"], "dim": e.get("dim", "registered")}
+                if "at" in e:  # in the same box stack as that point
+                    d["x"], d["y"], d["facing"] = byid[e["at"]]["x"], byid[e["at"]]["y"], byid[e["at"]]["facing"]
+                r04_place(d, e)
+                for k in ("gang", "codes", "gangs", "circuit", "note"):
+                    if k in e:
+                        d[k] = e[k]
+                if e.get("unreadable_h"):
+                    d["h_unreadable"] = True
+                d["note"] = "; ".join(filter(None, [d.get("note"), f"16 Dec 2026 R04 sheets: {e['r04']}"]))
+                P.append(d)
+                byid[d["id"]] = d
+            for pid, ch in R04_CHANGE.items():
+                r04_place(byid[pid], ch)
         for pid, ch in table.items():
             d = byid[pid]
             for k, v in ch.items():
+                if tag == "r04" and k in ("reg", "wall", "move", "r"):
+                    continue  # placed above
                 if k == "at":
                     d["x"], d["y"], d["facing"] = byid[v]["x"], byid[v]["y"], byid[v]["facing"]
                 elif k == "label_sub":
@@ -319,6 +361,8 @@ if MAIN:  # 2 Dec 2026 R02 sheets, then Karim's 3 Dec 2026 comments (main_electr
                     d["note"] = d["note"].replace(*v)
                 elif k == "r02":
                     d["note"] = "; ".join(filter(None, [d.get("note"), f"2 Dec 2026 R02 sheets: {v}"]))
+                elif k == "r04":
+                    d["note"] = "; ".join(filter(None, [d.get("note"), f"16 Dec 2026 R04 sheets: {v}"]))
                 elif k == "karim":
                     d["note"] = "; ".join(filter(None, [d.get("note"), f"Karim, 3 Dec 2026: {v}"]))
                     d["status"] = "requested"
@@ -338,8 +382,9 @@ legend = {
 }
 OUT.write_text(json.dumps({
     "version": "kareems-changes" if MAIN else "light-power-plan",
-    "source": ("Site engineer's drawings (Level Up Construction Innovations): Power Plan S07 R02 and Switches Plan S09 R02 "
-               "(2 Dec 2026), Lighting Plan S08 R01 (1 Dec 2026), on Main's walls, plus Karim's comments of 3 Dec 2026"
+    "source": ("Site engineer's drawings (Level Up Construction Innovations): Power Plan S07 R04, Switches Plan S09 R04 and "
+               "Lighting Plan S08 R02 (16 Dec 2026; built on his R02 / R01 sheets of 1-2 Dec 2026), on Main's walls, plus "
+               "Karim's comments of 3 Dec 2026"
                if MAIN else
                "Site engineer's drawings only (Level Up Construction Innovations, Nov 2026): Power Plan S07 R01, Lighting Plan "
                "S08 R01, Switches Plan S09 R01 (sheets re-issued 1 Dec 2026)"),

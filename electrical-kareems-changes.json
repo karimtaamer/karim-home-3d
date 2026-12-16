@@ -1,6 +1,6 @@
 {
  "version": "kareems-changes",
- "source": "Site engineer's drawings (Level Up Construction Innovations): Power Plan S07 R02 and Switches Plan S09 R02 (2 Dec 2026), Lighting Plan S08 R01 (1 Dec 2026), on Main's walls, plus Karim's comments of 3 Dec 2026",
+ "source": "Site engineer's drawings (Level Up Construction Innovations): Power Plan S07 R04, Switches Plan S09 R04 and Lighting Plan S08 R02 (16 Dec 2026; built on his R02 / R01 sheets of 1-2 Dec 2026), on Main's walls, plus Karim's comments of 3 Dec 2026",
  "built_by": "build_electrical_light_power_plan.py --main (edit light_power_plan_points.py / main_electrical_points.py, then rerun)",
  "heights": "metres; his boxed heights and H.L= notes (cm), as written",
  "lighting": "fixtures",
@@ -876,18 +876,18 @@
    "type": "ledfeed",
    "room": "Master bedroom",
    "x": 6.362,
-   "y": 5.8102,
+   "y": 8.7693,
    "h": 2.5,
    "facing": "W",
-   "label": "Wall LED outlet — master bedroom wardrobe, below the ceiling, switch A6",
+   "label": "Wall LED outlet — master bedroom wardrobe, north end, below the ceiling",
    "status": "engineer",
    "src": "LPS",
    "pdf": [
     544.9,
     684.9
    ],
-   "dim": "0.15 from the south wall; H.L=BELOW CEILING",
-   "note": "H.L=BELOW CEILING: put at 250; 1 Dec 2026 sheets: S09 R01 draws this LED (A6) at the north end of the wardrobe instead; the light and power sheets and his 0.15 dimension keep it here",
+   "dim": "0.25 from the north wall (power sheet R04)",
+   "note": "H.L=BELOW CEILING: put at 250; 1 Dec 2026 sheets: S09 R01 draws this LED (A6) at the north end of the wardrobe instead; the light and power sheets and his 0.15 dimension keep it here; 16 Dec 2026 R04 sheets: moved from the south end to the north end, 0.25 from the north wall (Power Plan S07 R04; Switches Plan S09 R04 already drew it there; Lighting Plan S08 R02 still draws it at the south end: power + switches followed)",
    "circuit": "A6"
   },
   {
@@ -1373,7 +1373,7 @@
    "id": "ledfeed-9",
    "type": "ledfeed",
    "room": "Master bathroom",
-   "x": 0.5887,
+   "x": 0.5888,
    "y": 6.4851,
    "h": 0.3,
    "facing": "E",
@@ -1413,7 +1413,7 @@
    "y": 6.1381,
    "h": 1.2,
    "facing": "N",
-   "label": "3-gang light switch — master bathroom, by the door, 120 cm (B1,B2,B3)",
+   "label": "2-gang light switch — master bathroom, by the door, 120 cm (B1,B2)",
    "status": "engineer",
    "src": "PS",
    "pdf": [
@@ -1423,14 +1423,13 @@
    "dim": "0.20 from the door jamb (to the plate's height box)",
    "gangs": [
     "B1 — master bathroom LED outlets (shower niche, vanity wall)",
-    "B2 — master bathroom exhaust fan",
-    "B3 — master bathroom spots"
+    "B2 — master bathroom exhaust fan"
    ],
    "codes": [
     "B1",
-    "B2",
-    "B3"
-   ]
+    "B2"
+   ],
+   "note": "16 Dec 2026 R04 sheets: B1,B2,B3 -> B1,B2; B3 moves to the new 130 plate above it with B4 (Switches Plan S09 R04, Power Plan S07 R04 130 / 120 / 110)"
   },
   {
    "id": "socket-11",
@@ -1932,9 +1931,9 @@
    "room": "Kitchen",
    "x": 7.0346,
    "y": 9.087,
-   "h": 1.2,
+   "h": 1.3,
    "facing": "S",
-   "label": "Triple universal socket — kitchen, north worktop, 120 cm",
+   "label": "Triple universal socket — kitchen, north worktop, 130 cm",
    "status": "engineer",
    "src": "P",
    "pdf": [
@@ -1942,7 +1941,8 @@
     632.1
    ],
    "dim": "1.00 + 0.80 + 1.35 = 3.15 from the east wall",
-   "gang": 3
+   "gang": 3,
+   "note": "16 Dec 2026 R04 sheets: 120 -> 130 (Power Plan S07 R04)"
   },
   {
    "id": "socket-14",
@@ -1968,9 +1968,9 @@
    "room": "Kitchen",
    "x": 9.1846,
    "y": 9.087,
-   "h": 1.2,
+   "h": 1.3,
    "facing": "S",
-   "label": "Triple universal socket — kitchen, north worktop, east end, 120 cm",
+   "label": "Triple universal socket — kitchen, north worktop, east end, 130 cm",
    "status": "engineer",
    "src": "P",
    "pdf": [
@@ -1978,7 +1978,8 @@
     632.1
    ],
    "dim": "1.00 from the east wall",
-   "gang": 3
+   "gang": 3,
+   "note": "16 Dec 2026 R04 sheets: 120 -> 130 (Power Plan S07 R04)"
   },
   {
    "id": "socket-16",
@@ -1986,9 +1987,9 @@
    "room": "Kitchen",
    "x": 10.1816,
    "y": 8.79,
-   "h": 1.2,
+   "h": 1.3,
    "facing": "W",
-   "label": "Triple universal socket — kitchen, east wall, north corner, 120 cm",
+   "label": "Triple universal socket — kitchen, east wall, north corner, 130 cm",
    "status": "engineer",
    "src": "P",
    "pdf": [
@@ -1996,7 +1997,8 @@
     638.2
    ],
    "dim": "0.30 from the north wall",
-   "gang": 3
+   "gang": 3,
+   "note": "16 Dec 2026 R04 sheets: 120 -> 130 (Power Plan S07 R04)"
   },
   {
    "id": "socket-17",
@@ -2004,9 +2006,9 @@
    "room": "Kitchen",
    "x": 10.1816,
    "y": 8.14,
-   "h": 1.2,
+   "h": 1.3,
    "facing": "W",
-   "label": "Triple universal socket — kitchen, east wall (dishwasher), 120 cm",
+   "label": "Triple universal socket — kitchen, east wall (dishwasher), 130 cm",
    "status": "engineer",
    "src": "P",
    "pdf": [
@@ -2014,7 +2016,8 @@
     742.2
    ],
    "dim": "0.30 + 0.15 + 0.50 = 0.95 from the north wall",
-   "gang": 3
+   "gang": 3,
+   "note": "16 Dec 2026 R04 sheets: 120 -> 130 (Power Plan S07 R04)"
   },
   {
    "id": "socket-18",
@@ -2040,9 +2043,9 @@
    "room": "Kitchen",
    "x": 10.1816,
    "y": 7.64,
-   "h": 1.2,
+   "h": 1.3,
    "facing": "W",
-   "label": "Triple universal socket — kitchen, east wall (fridge), 120 cm",
+   "label": "Triple universal socket — kitchen, east wall (fridge), 130 cm",
    "status": "engineer",
    "src": "P",
    "pdf": [
@@ -2050,7 +2053,8 @@
     796.2
    ],
    "dim": "0.95 + 0.50 = 1.45 from the north wall",
-   "gang": 3
+   "gang": 3,
+   "note": "16 Dec 2026 R04 sheets: 120 -> 130 (Power Plan S07 R04)"
   },
   {
    "id": "socket-20",
@@ -2076,9 +2080,9 @@
    "room": "Kitchen",
    "x": 6.5476,
    "y": 8.34,
-   "h": 1.2,
+   "h": 1.3,
    "facing": "E",
-   "label": "Triple universal socket — kitchen, west worktop, 120 cm",
+   "label": "Triple universal socket — kitchen, west worktop, 130 cm",
    "status": "engineer",
    "src": "P",
    "pdf": [
@@ -2086,7 +2090,8 @@
     688.3
    ],
    "dim": "0.75 from the north wall",
-   "gang": 3
+   "gang": 3,
+   "note": "16 Dec 2026 R04 sheets: 120 -> 130 (Power Plan S07 R04)"
   },
   {
    "id": "socket-22",
@@ -2130,9 +2135,9 @@
    "room": "Kitchen",
    "x": 6.5476,
    "y": 6.41,
-   "h": 1.2,
+   "h": 1.3,
    "facing": "E",
-   "label": "Triple universal socket — kitchen, west worktop, south end, 120 cm",
+   "label": "Triple universal socket — kitchen, west worktop, south end, 130 cm",
    "status": "engineer",
    "src": "P",
    "pdf": [
@@ -2140,7 +2145,8 @@
     923.7
    ],
    "dim": "0.75 + 1.23 + 0.70 = 2.68 from the north wall",
-   "gang": 3
+   "gang": 3,
+   "note": "16 Dec 2026 R04 sheets: 120 -> 130 (Power Plan S07 R04)"
   },
   {
    "id": "socket-25",
@@ -2166,9 +2172,9 @@
    "room": "Kitchen",
    "x": 8.5346,
    "y": 5.6634,
-   "h": 0.9,
+   "h": 1.2,
    "facing": "N",
-   "label": "Triple universal socket — kitchen, south wall (oven), 90 cm",
+   "label": "Triple universal socket — kitchen, south wall (oven), 120 cm",
    "status": "engineer",
    "src": "P",
    "pdf": [
@@ -2176,13 +2182,14 @@
     977.6
    ],
    "dim": "1.00 + 0.15 + 0.50 = 1.65 from the east wall",
-   "gang": 3
+   "gang": 3,
+   "note": "16 Dec 2026 R04 sheets: kitchen south-wall stack 140 / 90 -> 140 / 120 (Power Plan S07 R04)"
   },
   {
    "id": "socket-27",
    "type": "socket",
    "room": "Kitchen",
-   "x": 8.5346,
+   "x": 9.0346,
    "y": 5.6634,
    "h": 0.55,
    "facing": "N",
@@ -2193,8 +2200,9 @@
     1014.1,
     977.6
    ],
-   "dim": "1.00 + 0.15 + 0.50 = 1.65 from the east wall",
-   "gang": 3
+   "dim": "0.50 east of the 140 / 120 stack (his 0.50, where the TV point was)",
+   "gang": 3,
+   "note": "16 Dec 2026 R04 sheets: moved 0.50 east out of the stack, to where the TV point was, with the W outlet (Power Plan S07 R04)"
   },
   {
    "id": "woutlet-1",
@@ -2217,7 +2225,7 @@
    "id": "woutlet-2",
    "type": "woutlet",
    "room": "Kitchen",
-   "x": 8.5346,
+   "x": 9.0346,
    "y": 5.6634,
    "h": 0.45,
    "facing": "N",
@@ -2228,61 +2236,8 @@
     1014.1,
     977.6
    ],
-   "dim": "1.65 from the east wall (the socket column)"
-  },
-  {
-   "id": "tv-2",
-   "type": "tv",
-   "room": "Kitchen",
-   "x": 9.0346,
-   "y": 5.6634,
-   "h": 1.8,
-   "facing": "N",
-   "label": "TV (dish) outlet — kitchen, south wall, 180 cm",
-   "status": "engineer",
-   "src": "P",
-   "pdf": [
-    1061.6,
-    977.6
-   ],
-   "dim": "1.00 + 0.15 = 1.15 from the east wall"
-  },
-  {
-   "id": "hdmi-2",
-   "type": "hdmi",
-   "room": "Kitchen",
-   "x": 9.0346,
-   "y": 5.6634,
-   "h": 1.8,
-   "facing": "N",
-   "label": "HDMI outlet — kitchen, south wall, 180 cm",
-   "status": "engineer",
-   "src": "P",
-   "pdf": [
-    1071.3,
-    977.6
-   ],
-   "dim": "1.00 + 0.15 = 1.15 from the east wall",
-   "h_unreadable": true,
-   "note": "two 180 boxes for three symbols (TV, HDMI, double socket): 180 used for all three"
-  },
-  {
-   "id": "socket-28",
-   "type": "socket",
-   "room": "Kitchen",
-   "x": 9.1846,
-   "y": 5.6634,
-   "h": 1.8,
-   "facing": "N",
-   "label": "Double socket — kitchen, south wall (TV), 180 cm",
-   "status": "engineer",
-   "src": "P",
-   "pdf": [
-    1115.6,
-    977.6
-   ],
-   "dim": "1.00 from the east wall",
-   "gang": 2
+   "dim": "0.50 east of the 140 / 120 stack (his 0.50, in the 55 / 45 box with socket-27)",
+   "note": "16 Dec 2026 R04 sheets: moved 0.50 east with the 55 socket (Power Plan S07 R04)"
   },
   {
    "id": "fan-3",
@@ -3846,7 +3801,7 @@
    "type": "ledfeed",
    "room": "Dining",
    "x": 14.7798,
-   "y": 7.14,
+   "y": 7.07,
    "h": 2.0,
    "facing": "E",
    "label": "Wall LED outlet — dining niche, 200 cm, switch G3",
@@ -3856,8 +3811,9 @@
     1221.6,
     583.9
    ],
-   "dim": "registered; H.L=+200cm",
-   "circuit": "G3"
+   "dim": "his 0.40 from the corridor wall line (Main has no wall there: his symbol's registered shift applied, -0.07)",
+   "circuit": "G3",
+   "note": "16 Dec 2026 R04 sheets: 7 cm south, dimensioned 0.40 from the south wall line (Power Plan S07 R04)"
   },
   {
    "id": "acsw-3",
@@ -4097,9 +4053,9 @@
    "room": "Dining",
    "x": 21.2202,
    "y": 8.547,
-   "h": 1.2,
+   "h": 1.3,
    "facing": "W",
-   "label": "3-gang light switch — dining, by the terrace door, 120 cm (H1,H2,H3)",
+   "label": "3-gang light switch — dining, by the terrace door, 130 cm (H1,H2,H3)",
    "status": "engineer",
    "src": "PS",
    "pdf": [
@@ -4116,7 +4072,7 @@
     21.159,
     8.547
    ],
-   "note": "1 Dec 2026 sheets: now in the 3-box stack (120 / 120 / 110) at 0.50 from the terrace-door jamb",
+   "note": "1 Dec 2026 sheets: now in the 3-box stack (120 / 120 / 110) at 0.50 from the terrace-door jamb; 16 Dec 2026 R04 sheets: 120 -> 130; a second plate (H4,H5,H6, switch-25) goes in the 120 box (Power Plan S07 R04, Switches Plan S09 R04)",
    "codes": [
     "H1",
     "H2",
@@ -4327,17 +4283,18 @@
    "room": "Reception",
    "x": 17.2515,
    "y": 3.8205,
-   "h": 0.8,
+   "h": 0.7,
    "facing": "E",
-   "label": "Wall LED outlet — reception TV wall, 80 cm, switch G8",
+   "label": "Wall LED outlet — reception TV wall, 70 cm, switch G8",
    "status": "engineer",
    "src": "LPS",
    "pdf": [
     1401.1,
     839.6
    ],
-   "dim": "0.20 / 0.75 / 0.80 chain from the south wall; H.L=+80cm",
-   "circuit": "G8"
+   "dim": "0.20 + 0.75 + 0.80 from the south wall (his chain, unchanged on R04); L.L=+70cm",
+   "circuit": "G8",
+   "note": "16 Dec 2026 R04 sheets: H.L=+80 -> L.L=+70 (Power Plan S07 R04). He also draws the symbol about 0.23 m further south (under the new 40 socket; Switches Plan S09 R04 too), but his 0.80 dimension still lands here: dimension followed"
   },
   {
    "id": "ledfeed-26",
@@ -4507,107 +4464,56 @@
    "id": "socket-47",
    "type": "socket",
    "room": "Reception",
-   "x": 17.2647,
-   "y": 5.33,
-   "h": 1.2,
+   "x": 17.2603,
+   "y": 4.831,
+   "h": 1.3,
    "facing": "E",
-   "label": "Double socket — reception TV wall, 120 cm",
+   "label": "Single socket — reception TV wall, 130 cm",
    "status": "engineer",
    "src": "P",
    "pdf": [
     1983.8,
     1028.3
    ],
-   "dim": "registered (his 0.70 runs from a wall line Main doesn't have: open to the dining)",
-   "gang": 2
-  },
-  {
-   "id": "socket-48",
-   "type": "socket",
-   "room": "Reception",
-   "x": 17.2647,
-   "y": 5.33,
-   "h": 0.5,
-   "facing": "E",
-   "label": "Double socket — reception TV wall, 50 cm",
-   "status": "engineer",
-   "src": "P",
-   "pdf": [
-    1997.8,
-    1028.3
-   ],
-   "dim": "registered (his 0.70 runs from a wall line Main doesn't have: open to the dining)",
-   "gang": 2
+   "dim": "0.88 from the north (dining-side) face of the reception column / divider, y 5.711 (to the 130 box)",
+   "gang": 1,
+   "note": "16 Dec 2026 R04 sheets: double at 120 at the north end -> single at 130, 0.88 from the column's north face (Power Plan S07 R04)"
   },
   {
    "id": "tv-3",
    "type": "tv",
    "room": "Reception",
-   "x": 17.2623,
-   "y": 5.06,
-   "h": 1.2,
+   "x": 17.2534,
+   "y": 4.031,
+   "h": 1.3,
    "facing": "E",
-   "label": "TV (dish) outlet — reception TV wall, 120 cm",
+   "label": "TV (dish) outlet — reception TV wall, 130 cm",
    "status": "engineer",
    "src": "P",
    "pdf": [
     1997.8,
     1057.5
    ],
-   "dim": "registered (his 0.70 runs from a wall line Main doesn't have: open to the dining)"
+   "dim": "0.88 + 0.80 = 1.68 from the north (dining-side) face of the reception column / divider, y 5.711 (his dimensions, to the 130 box the TV and HDMI share)",
+   "note": "16 Dec 2026 R04 sheets: moved 1.02 m south and 120 -> 130: TV + HDMI share the 130 box at 1.68 from the column's dining-side face (Power Plan S07 R04)"
   },
   {
    "id": "hdmi-3",
    "type": "hdmi",
    "room": "Reception",
-   "x": 17.2614,
-   "y": 4.96,
-   "h": 1.2,
+   "x": 17.2534,
+   "y": 4.031,
+   "h": 1.3,
    "facing": "E",
-   "label": "HDMI outlet — reception TV wall, 120 cm",
+   "label": "HDMI outlet — reception TV wall, 130 cm",
    "status": "engineer",
    "src": "P",
    "pdf": [
     1997.8,
     1068.3
    ],
-   "dim": "registered (his 0.70 runs from a wall line Main doesn't have: open to the dining)"
-  },
-  {
-   "id": "data-5",
-   "type": "data",
-   "room": "Reception",
-   "x": 17.2589,
-   "y": 4.67,
-   "h": 1.2,
-   "facing": "E",
-   "label": "Data outlet — reception TV wall, 120 cm",
-   "status": "engineer",
-   "src": "P",
-   "pdf": [
-    1986.0,
-    1099.6
-   ],
-   "dim": "registered (his 0.70 runs from a wall line Main doesn't have: open to the dining)",
-   "note": "two columns of height boxes (120 x 3 / 50 x 3); the two D outlets have no box and take their column's height"
-  },
-  {
-   "id": "data-6",
-   "type": "data",
-   "room": "Reception",
-   "x": 17.2589,
-   "y": 4.67,
-   "h": 0.5,
-   "facing": "E",
-   "label": "Data outlet — reception TV wall, 50 cm",
-   "status": "engineer",
-   "src": "P",
-   "pdf": [
-    1997.8,
-    1099.6
-   ],
-   "dim": "registered (his 0.70 runs from a wall line Main doesn't have: open to the dining)",
-   "note": "two columns of height boxes (120 x 3 / 50 x 3); the two D outlets have no box and take their column's height"
+   "dim": "0.88 + 0.80 = 1.68 from the north (dining-side) face of the reception column / divider, y 5.711 (his dimensions, to the 130 box the TV and HDMI share)",
+   "note": "16 Dec 2026 R04 sheets: moved 0.92 m south and 120 -> 130: TV + HDMI share the 130 box at 1.68 from the column's dining-side face (Power Plan S07 R04)"
   },
   {
    "id": "walllight-13",
@@ -5205,25 +5111,25 @@
   {
    "id": "switch-20",
    "type": "switch",
-   "room": "Reception",
-   "x": 17.2645,
-   "y": 5.3114,
+   "room": "Dining",
+   "x": 16.842,
+   "y": 5.7167,
    "h": 1.2,
-   "facing": "E",
-   "label": "3-gang light switch — reception TV wall, north end, 120 cm (G7,G8,G9)",
+   "facing": "N",
+   "label": "3-gang light switch — dining side of the dining / reception divider, 0.70 from the TV-wall line, 120 cm (G7,G8,G9)",
    "status": "engineer",
    "src": "PS",
    "pdf": [
     1987.0,
     1020.8
    ],
-   "dim": "0.40 from the dining wall (to the height box)",
+   "dim": "0.70 west of the TV-wall face line (x 17.542, the same line his 1.20 to socket-43 runs from), to the height box",
    "gangs": [
     "G7 — reception spots (7)",
     "G8 — reception TV-wall LED outlets (3)",
     "G9 — reception window-wall wall lights (2)"
    ],
-   "note": "R01: power-16-Reception, KEY4: new",
+   "note": "R01: power-16-Reception, KEY4: new; 16 Dec 2026 R04 sheets: moved off the reception TV wall to the dining (north) face of the divider wall (Power Plan S07 R04, Switches Plan S09 R04)",
    "codes": [
     "G7",
     "G8",
@@ -5370,7 +5276,7 @@
    ],
    "dim": "registered",
    "gang": 2,
-   "note": "1 Dec 2026 sheets: new, between the console LEDs; Karim, 3 Dec 2026: above the console seat (Main's seat top is 46 cm): 60 and double; the engineer's R02 draws a single socket at 45"
+   "note": "1 Dec 2026 sheets: new, between the console LEDs; 16 Dec 2026 R04 sheets: R04 writes 60 (Karim's 3 Dec height) but still draws a single socket: Karim's double kept (Power Plan S07 R04); Karim, 3 Dec 2026: above the console seat (Main's seat top is 46 cm): 60 and double; the engineer's R02 draws a single socket at 45"
   },
   {
    "id": "socket-61",
@@ -5426,7 +5332,7 @@
     1527.7
    ],
    "dim": "in socket-3's 110 / 45 box stack (0.20 + 0.95 = 1.15 from the east wall)",
-   "note": "S09 R01 draws this plate about 0.34 m further east (power sheet used); 1 Dec 2026 sheets: new"
+   "note": "S09 R01 draws this plate about 0.34 m further east (power sheet used); 1 Dec 2026 sheets: new; 16 Dec 2026 R04 sheets: the living-room shutter outlet is wired to this switch on R04 and the door-side one is gone, as Karim asked on 3 Dec (Power Plan S07 R04)"
   },
   {
    "id": "acsw-5",
@@ -5533,6 +5439,158 @@
    "h_unreadable": true,
    "note": "no height written: 10 taken from the other H3 (sofa-skirting) LED; not on the light sheet; 1 Dec 2026 sheets: new",
    "circuit": "H3"
+  },
+  {
+   "id": "switch-24",
+   "type": "switch",
+   "room": "Master bathroom",
+   "x": 1.2077,
+   "y": 6.1381,
+   "h": 1.3,
+   "facing": "N",
+   "label": "2-gang light switch — master bathroom, by the door, 130 cm (B3,B4)",
+   "status": "engineer",
+   "src": "PS",
+   "dim": "the 130 box of his 130 / 120 / 110 stack",
+   "codes": [
+    "B3",
+    "B4"
+   ],
+   "gangs": [
+    "B3 — master bathroom spots",
+    "B4 — master bathroom curtain-box LED (east wall)"
+   ],
+   "note": "16 Dec 2026 R04 sheets: new 130 plate above the 120 one (Power Plan S07 R04; codes Switches Plan S09 R04)"
+  },
+  {
+   "id": "curtainled-7",
+   "type": "curtainled",
+   "room": "Master bathroom",
+   "x": 2.1885,
+   "y": 8.903,
+   "h": 2.5,
+   "facing": "W",
+   "label": "Curtain-box LED + socket outlet — master bathroom, east (WC) wall, north end, switch B4",
+   "status": "engineer",
+   "src": "LS",
+   "dim": "registered (north end of his 10 cm box along the east wall)",
+   "circuit": "B4",
+   "note": "no height written; put just under the 2.60 ceiling, as his other curtain boxes. He draws a line 0.10 inside the east wall over the whole room (the box); 16 Dec 2026 R04 sheets: new (Lighting Plan S08 R02, Switches Plan S09 R04; legend: مخرج ليد بيت ستارة + مخرج بريزة)",
+   "h_unreadable": true
+  },
+  {
+   "id": "socket-64",
+   "type": "socket",
+   "room": "Reception",
+   "x": 17.2568,
+   "y": 4.431,
+   "h": 0.84,
+   "facing": "E",
+   "label": "Single socket — reception TV wall, outlet for the soundbar, 84 cm",
+   "status": "engineer",
+   "src": "P",
+   "dim": "1.28 from the north (dining-side) face of the reception column / divider, y 5.711 (his dimension, to the 84 box)",
+   "gang": 1,
+   "note": "16 Dec 2026 R04 sheets: new: OUTLET FOR SOUNDBAR (Power Plan S07 R04)"
+  },
+  {
+   "id": "socket-65",
+   "type": "socket",
+   "room": "Reception",
+   "x": 17.251,
+   "y": 3.761,
+   "h": 0.4,
+   "facing": "E",
+   "label": "Single socket — reception TV wall, 40 cm",
+   "status": "engineer",
+   "src": "P",
+   "dim": "1.95 from the north (dining-side) face of the reception column / divider, y 5.711 (his dimension, to the 40 box)",
+   "gang": 1,
+   "note": "16 Dec 2026 R04 sheets: new (Power Plan S07 R04)"
+  },
+  {
+   "id": "socket-66",
+   "type": "socket",
+   "room": "Reception",
+   "x": 17.2434,
+   "y": 2.8905,
+   "h": 1.0,
+   "facing": "E",
+   "label": "Single socket — reception TV wall, south end (by the 200 LED), 100 cm",
+   "status": "engineer",
+   "src": "P",
+   "dim": "0.82 from the window (south) wall (his dimension, to the 100 box)",
+   "gang": 1,
+   "note": "16 Dec 2026 R04 sheets: new (Power Plan S07 R04)"
+  },
+  {
+   "id": "socket-67",
+   "type": "socket",
+   "room": "Dining",
+   "x": 14.7817,
+   "y": 7.326,
+   "h": 1.0,
+   "facing": "E",
+   "label": "Single socket — dining niche (west wall), 100 cm",
+   "status": "engineer",
+   "src": "P",
+   "dim": "registered (in the niche, above its LED)",
+   "gang": 1,
+   "note": "his note on it reads HALF OF NICHE (taken as: halfway up the niche); 16 Dec 2026 R04 sheets: new (Power Plan S07 R04)"
+  },
+  {
+   "id": "switch-25",
+   "type": "switch",
+   "room": "Dining",
+   "x": 21.2202,
+   "y": 8.547,
+   "h": 1.2,
+   "facing": "W",
+   "label": "3-gang light switch — dining, by the terrace door, 120 cm (H4,H5,H6)",
+   "status": "engineer",
+   "src": "PS",
+   "dim": "the 120 box of his 130 / 120 / 110 / 45 stack",
+   "codes": [
+    "H4",
+    "H5",
+    "H6"
+   ],
+   "gangs": [
+    "H4 — terrace gola wall light, pier north of the reception opening",
+    "H5 — terrace gola wall light, south of the reception opening",
+    "H6 — on no load on S09 R04 (printed on the plate only)"
+   ],
+   "note": "16 Dec 2026 R04 sheets: new plate (Switches Plan S09 R04 codes; Power Plan S07 R04 box)"
+  },
+  {
+   "id": "walllight-18",
+   "type": "walllight",
+   "room": "Terrace",
+   "x": 21.4755,
+   "y": 5.399,
+   "h": 0.0,
+   "facing": "E",
+   "label": "Wall-light outlet — terrace, house wall, pier north of the reception opening, 0 cm (gola), switch H4",
+   "status": "engineer",
+   "src": "PS",
+   "dim": "0.20 north of the reception opening's north jamb (his 0.20); 0cm GOLA",
+   "circuit": "H4",
+   "note": "0cm GOLA (his note): taken as an outlet at floor level in a gola / recessed profile; 16 Dec 2026 R04 sheets: new (Power Plan S07 R04, Switches Plan S09 R04)"
+  },
+  {
+   "id": "walllight-19",
+   "type": "walllight",
+   "room": "Terrace",
+   "x": 21.4753,
+   "y": 2.931,
+   "h": 0.0,
+   "facing": "E",
+   "label": "Wall-light outlet — terrace, house wall, south of the reception opening, 0 cm (gola), switch H5",
+   "status": "engineer",
+   "src": "PS",
+   "dim": "0.20 south of the reception opening's south jamb (his 0.20); 0cm GOLA",
+   "circuit": "H5",
+   "note": "0cm GOLA (his note): taken as an outlet at floor level in a gola / recessed profile; 16 Dec 2026 R04 sheets: new (Power Plan S07 R04, Switches Plan S09 R04)"
   }
  ],
  "lines": []

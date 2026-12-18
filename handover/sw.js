@@ -1,7 +1,7 @@
 /* Offline copy of the handover app shell. Network first (so a phone gets a new version as soon as it is online), the
    cached copy when the network fails or is too slow. /api/* (the cloud store) is never touched or cached here.
    Bump CACHE when the files change so old copies are dropped. */
-const CACHE = 'handover-v3-20261218b';
+const CACHE = 'handover-v3-20261218c';
 const FILES = ['/handover/', '/handover/index.html', '/handover/app.js', '/handover/data.js'];
 const SLOW = 4000;   // ms: on a weak site connection, fall back to the cached copy after this
 

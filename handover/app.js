@@ -1,6 +1,6 @@
 /* Handover checklist – electrical + plumbing first fix – «المطلوب» v2 (data: data.js, generated from the v2 elevations).
-   One status (تمام / غلط / ناقص) + one note per box. Saved in the cloud (/api/handover, Vercel Blob); localStorage is the
-   offline copy and the upload queue. */
+   One status (تمام / غلط / ناقص) + one note per box. Saved in the cloud (/api/handover: Cloudflare D1 through the Pages
+   worker); localStorage is the offline copy and the upload queue. */
 'use strict';
 (function () {
 const D = window.HD;
@@ -1004,7 +1004,8 @@ function stepBar(r) {   // fixed at the bottom, one-handed: status buttons (item
     h += `<div class="stbtns">${['ok', 'bad', 'miss'].map(s => `<button class="${s}${st === s ? ' on' : ''}" data-st="${s}">${ST[s].ic} ${ST[s].ar}</button>`).join('')}</div>`;
   }
   const it = r.name === 'item' ? ITEM[r.no] : null, w = it ? WALL[it.wall] : WALL[r.key];
-  const ctr = it ? `<b>${w.items.indexOf(r.no) + 1}</b>/${w.items.length}<small>رقم ${r.no}</small>` : `<b>✓</b><small>${esc(ROOM[w.room].name)}</small>`;
+  // two lines: «3 / 9» (left to right, so the RTL page never shows «9/») and «رقم 3» small under it
+  const ctr = it ? `<span class="pos" dir="ltr"><b>${w.items.indexOf(r.no) + 1}</b> / ${w.items.length}</span><small>رقم ${r.no}</small>` : `<b>✓</b><small>${esc(ROOM[w.room].name)}</small>`;
   h += `<div class="steprow"><button id="iPrev" data-step="${prev || ''}"${prev ? '' : ' disabled'}>→ اللي قبله</button><span class="ctr">${ctr}</span><button id="iNext" class="pri" data-step="${next || ''}"${next ? '' : ' disabled'}>اللي بعده ←</button></div>`;
   return h;
 }

@@ -4,6 +4,8 @@
 // (env.ASSETS); this answers only what vercel.json sent elsewhere on Vercel:
 //   /renders/*            the renders, photos and photo spots, from the R2 bucket bound as RENDERS (same keys as Blob)
 //   /api/photospot[/...]  photogen.py's status, spots, upload and delete, on R2 instead of Vercel Blob
+//   /api/handover         the handover checklist's cloud store (handover/), in the D1 database bound as HANDOVER; only
+//                         api/handover.py on Vercel calls it, server to server (see the section at the end)
 // Generate a render (OpenAI), Edit AI, Move and Resize and Site measurements are not part of this preview: status says
 // generate: false, and the page (KH3D_STATIC, which cloudflare/deploy.py writes into the deployed HTML) leaves out the rest.
 // _routes.json sends only those paths here, so the static files never count against the Workers free requests.
@@ -22,6 +24,7 @@ export default {
     try {
       if (p.startsWith("/renders/")) return await render(request, env, decodeURIComponent(p.slice(1)));
       if (p === "/api/photospot" || p.startsWith("/api/photospot/")) return await photospot(request, env, url);
+      if (p === "/api/handover" || p === "/api/handover/") return await handover(request, env);
       if (p.startsWith("/api/") || p.startsWith("/edit-ai-live/")) return json(404, { error: "not in the Cloudflare preview" });
     } catch (e) {
       return json(e instanceof Bad ? 400 : 502, { error: String(e.message || e) });
@@ -214,4 +217,127 @@ async function remove(ctx, req) {
   const drop = [...(made ? [s.photo] : []), ...await names(ctx, `renders/ai-spots/${home}/${s.id}.json`)];
   if (drop.length) await ctx.env.RENDERS.delete(drop);
   return { deleted: s.id };
+}
+
+// --- /api/handover: the handover checklist (handover/) on D1 ---------------------------------------------------------
+// The app talks to api/handover.py on Vercel (same origin). That function forwards GET / POST here, server to server,
+// with X-Handover: 1 and X-Handover-Proxy: <secret>. The secret is only a light guard so this public pages.dev URL is
+// not an open write endpoint; it lives in the repo on purpose (env.HANDOVER_PROXY_SECRET overrides it). Same contract
+// as api/handover.py:
+//   GET                -> {"items": {"<no>": {"status", "note", "updated"}}, "saved": ms, "rev": n}
+//   POST {"items"}     -> checked like handover.py's clean(), merged with the store (last write wins per box), saved,
+//                         the merged state (same shape)
+// The whole state is one JSON doc in row id = 1 of handover_state (created on first use). A save is
+// UPDATE ... WHERE rev = <the rev it read>, so two saves at the same moment never overwrite each other: the one that
+// loses reads again, merges again and retries. Data never goes to R2 (RENDERS).
+const HANDOVER_PROXY_SECRET = "930fcca7b2f88c36ef6748dd69cce043c509a7a18e7fae4b";  // the same value is in api/handover.py
+const HO = { MAX_BODY: 200_000, MAX_ITEMS: 1000, MAX_NOTE: 1000, MAX_NO: 9999, MIN_T: 1_600_000_000_000,
+  SKEW: 24 * 3600 * 1000, TRIES: 12, MAX_DOC: 1_900_000 };  // MAX_DOC: bytes, under D1's 2 MB per row
+const HO_STATUSES = ["ok", "bad", "miss", null];
+const HO_TABLE = "CREATE TABLE IF NOT EXISTS handover_state (id INTEGER PRIMARY KEY CHECK (id = 1), doc TEXT NOT NULL, " +
+  "rev INTEGER NOT NULL DEFAULT 0, saved INTEGER NOT NULL DEFAULT 0)";
+const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v);
+
+async function handover(request, env) {
+  if (request.method !== "GET" && request.method !== "POST") {
+    const r = json(405, { error: "method not allowed" });
+    r.headers.set("allow", "GET, POST");
+    return r;
+  }
+  const secret = env.HANDOVER_PROXY_SECRET || HANDOVER_PROXY_SECRET;
+  if (request.headers.get("x-handover") !== "1" || !sameText(request.headers.get("x-handover-proxy") || "", secret)) return json(403, { error: "forbidden" });
+  const db = env.HANDOVER;
+  if (!db) return json(503, { error: "cloud store not configured" });
+  let incoming = null;
+  if (request.method === "POST") {
+    if ((request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase() !== "application/json") return json(415, { error: "send JSON" });
+    if (Number(request.headers.get("content-length") || 0) > HO.MAX_BODY) return json(413, { error: "too much at once" });
+    const raw = new Uint8Array(await request.arrayBuffer());
+    if (raw.length > HO.MAX_BODY) return json(413, { error: "too much at once" });
+    let body;
+    try { body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(raw) || "null"); } catch { return json(400, { error: "bad JSON" }); }
+    if (!isObj(body) || !isObj(body.items)) return json(400, { error: "send {items: {...}}" });
+    try { incoming = hoClean(body.items, Date.now()); } catch (e) { return json(400, { error: String(e.message || e).slice(0, 200) }); }
+  }
+  try {
+    return json(200, incoming ? await hoSave(db, incoming) : hoOut(await hoRead(db)));
+  } catch (e) {
+    console.log(`[handover] ${request.method}: ${e && e.stack || e}`);
+    return json(502, { error: "cloud store unavailable", detail: String(e && e.message || e).slice(0, 300) });
+  }
+}
+function sameText(a, b) {  // the guard's comparison, in constant time for equal lengths
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
+// handover.py's clean(): the records a request may store, {"<no>": {status, note, updated}}; anything else is refused.
+function hoClean(items, now, max = HO.MAX_ITEMS) {
+  if (!isObj(items) || Object.keys(items).length > max) throw new Bad(`items must be an object of at most ${max} boxes`);
+  const out = {};
+  for (const [k, e] of Object.entries(items)) {
+    if (!/^[1-9][0-9]{0,3}$/.test(k) || Number(k) > HO.MAX_NO || !isObj(e)) throw new Bad(`bad box '${k.slice(0, 20)}'`);
+    const st = e.status === undefined ? null : e.status, upd = e.updated;
+    const note = e.note === undefined || e.note === null ? "" : e.note;
+    if (!HO_STATUSES.includes(st)) throw new Bad(`${k}: status must be ok, bad, miss or null`);
+    // Python counts characters (code points), JS strings count UTF-16 units: same limit as handover.py
+    if (typeof note !== "string" || (note.length > HO.MAX_NOTE && [...note].length > HO.MAX_NOTE)) throw new Bad(`${k}: note must be text of at most ${HO.MAX_NOTE} characters`);
+    if (typeof upd !== "number" || Number.isNaN(upd) || upd < HO.MIN_T) throw new Bad(`${k}: updated must be a time in ms`);
+    out[k] = { status: st, note, updated: Math.trunc(Math.min(upd, now + HO.SKEW)) };  // a device clock far ahead is clamped
+  }
+  return out;
+}
+function pyCmp(a, b) {  // Python's str order (by code point; JS's < compares UTF-16 units), so the tie-break agrees
+  if (a === b) return 0;
+  const x = [...a], y = [...b];
+  for (let i = 0; i < x.length && i < y.length; i++) if (x[i] !== y[i]) return x[i].codePointAt(0) - y[i].codePointAt(0);
+  return x.length - y.length;
+}
+function hoNewer(b, a) {  // true if record b beats record a (last write wins; a tie is broken by content so every reader agrees)
+  if (!a) return true;
+  if (b.updated !== a.updated) return b.updated > a.updated;
+  const c = pyCmp(b.status || "", a.status || "");
+  return c ? c > 0 : pyCmp(b.note, a.note) > 0;
+}
+function hoMerge(a, b) {  // [merged, changed]
+  const out = { ...a };
+  let changed = false;
+  for (const [k, e] of Object.entries(b)) if (hoNewer(e, out[k])) { out[k] = e; changed = true; }
+  return [out, changed];
+}
+const hoOut = s => ({ items: s.items, saved: s.saved, rev: s.rev });
+
+async function hoRead(db) {
+  const q = () => db.prepare("SELECT doc, rev, saved FROM handover_state WHERE id = 1").first();
+  let row;
+  try { row = await q(); } catch (e) {
+    if (!/no such table/i.test(String(e && e.message || e))) throw e;
+    await db.prepare(HO_TABLE).run();  // first use of this database
+    row = await q();
+  }
+  if (!row) return { items: {}, saved: 0, rev: 0, row: false };
+  const doc = JSON.parse(row.doc);
+  if (!isObj(doc) || !isObj(doc.items)) throw new Error("handover_state row 1 is not a handover state");
+  // stored data passed hoClean() once; check it again, never clamp, no per-request box limit (the merged state may hold
+  // more boxes than one request). A bad row is an error (502), never silently replaced.
+  return { items: hoClean(doc.items, Infinity, HO.MAX_NO), saved: Number(row.saved) || 0, rev: Number(row.rev) || 0, row: true };
+}
+async function hoSave(db, incoming) {
+  for (let i = 0; i < HO.TRIES; i++) {
+    const cur = await hoRead(db);
+    const [items, changed] = hoMerge(cur.items, incoming);
+    if (!changed) return hoOut(cur);  // nothing new (a retry of something already stored): no write
+    const saved = Math.max(Date.now(), cur.saved + 1), rev = cur.rev + 1;
+    const doc = JSON.stringify({ app: "handover", v: 2, saved, items });
+    if (new TextEncoder().encode(doc).length > HO.MAX_DOC) throw new Error("the handover state is too large for one D1 row");
+    const res = await (cur.row
+      ? db.prepare("UPDATE handover_state SET doc = ?1, rev = ?2, saved = ?3 WHERE id = 1 AND rev = ?4").bind(doc, rev, saved, cur.rev)
+      : db.prepare("INSERT INTO handover_state (id, doc, rev, saved) VALUES (1, ?1, ?2, ?3) ON CONFLICT (id) DO NOTHING").bind(doc, rev, saved)).run();
+    if (res && res.meta && res.meta.changes === 1) return { items, saved, rev };
+    // another save got in between: read it, merge again, try again (a short random wait spreads the retries)
+    await new Promise(r => setTimeout(r, 15 + Math.random() * 40 * (i + 1)));
+  }
+  throw new Error(`save still conflicting after ${HO.TRIES} tries`);
 }

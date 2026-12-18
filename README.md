@@ -654,6 +654,7 @@ that view replaces the model.
   - `/renders/*` → the public Blob store `karim-home-3d-photospots`. The live site never serves `renders/` from git.
   - `/api/photospot/<action>` → `api/photospot.py`. Max duration 300 s; `models/`, `textures/`, `notes/`, `dist/` and `renders/` are excluded from the function bundle.
   - `/api/measurements` → `api/measurements.py` (New As-built's Site measurements, Blob `site-measurements/`; no rewrite, 30 s).
+  - `/api/handover` → `api/handover.py` (the `/handover/` checklist's statuses + notes, Blob `handover/state/`; no rewrite, 30 s, standard library only). Tests: `python3 tests/test_handover_api.py`; local site + API on a fake Blob: `python3 tests/handover_dev.py`.
 - **Live approved spots** are saved to Blob as `renders/ai-spots/<spots file>/<id>.json`. The page merges them into the spots file it loads.
   - To make one permanent in git, copy its entry into `spots*.json` and its image into `renders/`.
 - **Vercel env vars:**

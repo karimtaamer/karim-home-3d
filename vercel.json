@@ -17,6 +17,10 @@
     "api/photospot.py": {
       "maxDuration": 300,
       "excludeFiles": "{models,textures,notes,dist,renders,dwg}/**"
+    },
+    "api/handover.py": {
+      "maxDuration": 30,
+      "excludeFiles": "{models,textures,notes,dist,renders,dwg,docs,tools,cloudflare,karim-home-3d,handover}/**"
     }
   }
 }
